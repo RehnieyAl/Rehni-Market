@@ -1,0 +1,63 @@
+# Formulario de reporte de fallas de RehniMarket (canal de soporte N1, plan de implantación §9.2).
+# Pide lo necesario para reproducir y priorizar con la matriz P1-P4 desde el primer mensaje.
+name: Reporte de falla
+description: Algo de RehniMarket no funciona como debería
+title: "[Falla] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por reportar. **No incluyas contraseñas, códigos de verificación, datos personales
+        ni capturas con información de otros usuarios.**
+  - type: input
+    id: version
+    attributes:
+      label: Versión
+      description: La versión o el commit indicados en el acta de entrega (por ejemplo, 1.0.1 o b662e41)
+      placeholder: "1.0.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: rol
+    attributes:
+      label: Rol con el que ocurrió
+      options:
+        - Visitante sin sesión
+        - Comprador
+        - Empresa
+        - Administrador u owner
+    validations:
+      required: true
+  - type: input
+    id: pantalla
+    attributes:
+      label: Pantalla o dirección
+      placeholder: "https://rehnimarket.duckdns.org/cart"
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para reproducir
+      placeholder: |
+        1. Ir a ...
+        2. Hacer clic en ...
+        3. Ver el error
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Qué esperabas y qué pasó
+      description: Copia el mensaje de error tal como aparece
+    validations:
+      required: true
+  - type: dropdown
+    id: impacto
+    attributes:
+      label: Impacto
+      options:
+        - Nadie puede usar la aplicación o se cobró mal el dinero (P1)
+        - Una función principal no sirve y no hay alternativa (P2)
+        - Una función secundaria falla o hay una forma de sortearlo (P3)
+        - Consulta, molestia menor o error visual (P4)
+    validations:
+      required: true

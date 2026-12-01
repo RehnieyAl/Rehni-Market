@@ -1,0 +1,41 @@
+# Verificaciones externas de solo lectura — 2026-12-01 17:33:00 UTC
+## rehnimarket.duckdns.org
+  issuer=C=US, O=Let's Encrypt, CN=YE2
+  subject=CN=rehnimarket.duckdns.org
+  notBefore=Nov 27 18:49:11 2026 GMT
+  notAfter=Feb 25 18:49:10 2027 GMT
+## apirehnimarket.duckdns.org
+  issuer=C=US, O=Let's Encrypt, CN=YE2
+  subject=CN=apirehnimarket.duckdns.org
+  notBefore=Nov 27 18:49:10 2026 GMT
+  notAfter=Feb 25 18:49:09 2027 GMT
+## Redirección HTTP → HTTPS
+  HTTP/1.1 308 Permanent Redirect
+  Location: https://rehnimarket.duckdns.org/
+## Cabeceras del frontend
+  HTTP/2 200 
+  strict-transport-security: max-age=31536000
+  x-content-type-options: nosniff
+## Endpoints
+  https://apirehnimarket.duckdns.org/health/database -> 200 (0.593213s)
+  https://apirehnimarket.duckdns.org/public/advertisements -> 200 (0.607879s)
+  https://apirehnimarket.duckdns.org/public/products?limit=1 -> 200 (0.619056s)
+  https://apirehnimarket.duckdns.org/docs -> 404 (0.798331s)
+  https://apirehnimarket.duckdns.org/openapi.json -> 404 (0.611990s)
+  https://rehnimarket.duckdns.org/ -> 200 (0.606619s)
+  https://rehnimarket.duckdns.org/products -> 200 (0.850511s)
+  https://apirehnimarket.duckdns.org/cart -> 401 (0.895998s)
+  cuerpo /health/database: {"Base de datos":"OK"}
+  total de productos públicos: 10
+## Puertos internos desde Internet (deben estar cerrados o filtrados)
+  22 ABIERTO
+  5432 cerrado o filtrado desde esta red
+  5433 cerrado o filtrado desde esta red
+  6432 cerrado o filtrado desde esta red
+  8000 cerrado o filtrado desde esta red
+  9000 cerrado o filtrado desde esta red
+  9001 cerrado o filtrado desde esta red
+## Nota
+  Consulta hecha desde la red del responsable. El puerto 22 responde porque la regla de entrada de
+  SSH admite esa red de origen; 5432, 5433, 6432, 8000, 9000 y 9001 siguen sin exposición.
+  No se modificó nada en el servidor: solo peticiones HTTPS públicas y aperturas TCP.
