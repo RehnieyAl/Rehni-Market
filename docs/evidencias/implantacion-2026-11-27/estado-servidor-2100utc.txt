@@ -1,0 +1,87 @@
+# Estado de producción por SSH (solo lectura) — consultado el 2026-11-27 entre 21:11 y 21:14 UTC
+# Sin secretos: ops.env filtrado, .env no leído, sin credenciales de la prueba de humo.
+
+## Versión
+b662e413e43de8f444e68caebd9b54ea090aa9f2 2026-11-27 10:34:10 -0500 Merge pull request #120 from RehnieyAl/develop
+v1.0.1-62-gb662e413
+
+## Contenedores
+rehni-frontend  creado 2026-11-27 20:19:33 +0000 UTC  Up 54 minutes (healthy)
+rehni-backend  creado 2026-11-27 20:19:33 +0000 UTC  Up 39 minutes (healthy)
+pgbouncer_pool  creado 2026-11-27 20:19:33 +0000 UTC  Up 54 minutes (healthy)
+rehni-postgres  creado 2026-11-27 20:19:32 +0000 UTC  Up 54 minutes (healthy)
+rehni-minio  creado 2026-11-27 20:19:32 +0000 UTC  Up 54 minutes (healthy)
+rehni-market-backend:latest construida 2026-11-27 19:42:05 +0000 UTC
+rehni-market-frontend:latest construida 2026-11-27 08:27:22 +0000 UTC
+
+## Alembic
+b6d8f0a2c4e6 (head)
+
+## Salud local
+{"Base de datos":"OK"} -> 200
+
+## Configuración de operación (/etc/rehnimarket/ops.env)
+# Configuración de los scripts de operación de RehniMarket (sin secretos; propiedad de root).
+OPS_USER=rehnimarket
+APP_DIR=/home/rehnimarket/opt/Rehni-Market
+BACKUP_DIR=/home/rehnimarket/backups/rehnimarket
+LOG_DIR=/var/log/rehnimarket
+HEALTH_URLS="http://127.0.0.1:8000/health/database"
+
+## Respaldos
+20261127T112537Z_a1dfdc8bf90a
+20261127T113750Z_a1dfdc8bf90a
+20261127T194424Z_b662e413e43d
+20261127T194633Z_b662e413e43d
+20261127T194806Z_b662e413e43d
+20261127T203326Z_b662e413e43d
+20261127T203431Z_b662e413e43d
+
+## Auditoría de operaciones (/var/log/rehnimarket/auditoria.jsonl)
+{"fecha_utc":"2026-11-27T11:25:39Z","operacion":"backup","backup_id":"20261127T112537Z_a1dfdc8bf90a","resultado":"verificado","detalle":"43 tablas, 0 objetos","commit_sha":"a1dfdc8bf90a39fbbfefafaf0bf66ca62ebcdabe","git_tag":"","github_run_id":"manual"}
+{"fecha_utc":"2026-11-27T11:25:55Z","operacion":"restore","modo":"dry-run","backup_id":"20261127T112537Z_a1dfdc8bf90a","resultado":"validado","detalle":"dry-run: 43 tablas, 0 objetos","github_run_id":"manual","usuario":"rehnimarket"}
+{"fecha_utc":"2026-11-27T11:26:03Z","operacion":"restore","modo":"verify","backup_id":"20261127T112537Z_a1dfdc8bf90a","resultado":"ok","detalle":"PostgreSQL: VERIFICADO (43 tablas, entorno desechable) | MinIO: VERIFICADO (0 objetos, entorno desechable)","github_run_id":"manual","usuario":"rehnimarket"}
+{"fecha_utc":"2026-11-27T11:37:52Z","operacion":"backup","backup_id":"20261127T113750Z_a1dfdc8bf90a","resultado":"verificado","detalle":"43 tablas, 1 objetos","commit_sha":"a1dfdc8bf90a39fbbfefafaf0bf66ca62ebcdabe","git_tag":"","github_run_id":"manual"}
+{"fecha_utc":"2026-11-27T11:37:52Z","operacion":"restore","modo":"dry-run","backup_id":"20261127T113750Z_a1dfdc8bf90a","resultado":"validado","detalle":"dry-run: 43 tablas, 1 objetos","github_run_id":"manual","usuario":"rehnimarket"}
+{"fecha_utc":"2026-11-27T11:38:01Z","operacion":"restore","modo":"verify","backup_id":"20261127T113750Z_a1dfdc8bf90a","resultado":"ok","detalle":"PostgreSQL: VERIFICADO (43 tablas, entorno desechable) | MinIO: VERIFICADO (1 objetos, entorno desechable)","github_run_id":"manual","usuario":"rehnimarket"}
+{"fecha_utc":"2026-11-27T19:44:29Z","operacion":"backup","backup_id":"20261127T194424Z_b662e413e43d","resultado":"verificado","detalle":"43 tablas, 36 objetos","commit_sha":"b662e413e43de8f444e68caebd9b54ea090aa9f2","git_tag":"","github_run_id":"manual"}
+{"fecha_utc":"2026-11-27T19:46:41Z","operacion":"backup","backup_id":"20261127T194633Z_b662e413e43d","resultado":"verificado","detalle":"43 tablas, 36 objetos","commit_sha":"b662e413e43de8f444e68caebd9b54ea090aa9f2","git_tag":"","github_run_id":"manual"}
+{"fecha_utc":"2026-11-27T19:46:46Z","operacion":"restore","modo":"real","backup_id":"20261127T194424Z_b662e413e43d","resultado":"ok","detalle":"PostgreSQL: RESTAURADO (43 tablas; copia previa en rehnimarket_prev) | MinIO: RESTAURADO (36 objetos en el bucket; 36 desde el backup)","github_run_id":"manual","usuario":"rehnimarket"}
+{"fecha_utc":"2026-11-27T19:48:09Z","operacion":"backup","backup_id":"20261127T194806Z_b662e413e43d","resultado":"verificado","detalle":"43 tablas, 0 objetos","commit_sha":"b662e413e43de8f444e68caebd9b54ea090aa9f2","git_tag":"","github_run_id":"manual"}
+{"fecha_utc":"2026-11-27T19:48:22Z","operacion":"restore","modo":"real","backup_id":"20261127T194424Z_b662e413e43d","resultado":"ok","detalle":"PostgreSQL: RESTAURADO (43 tablas; copia previa en rehnimarket_prev) | MinIO: RESTAURADO (36 objetos en el bucket; 36 desde el backup)","github_run_id":"manual","usuario":"rehnimarket"}
+{"fecha_utc":"2026-11-27T20:33:31Z","operacion":"backup","backup_id":"20261127T203326Z_b662e413e43d","resultado":"verificado","detalle":"43 tablas, 36 objetos","commit_sha":"b662e413e43de8f444e68caebd9b54ea090aa9f2","git_tag":"","github_run_id":"manual"}
+{"fecha_utc":"2026-11-27T20:34:38Z","operacion":"backup","backup_id":"20261127T203431Z_b662e413e43d","resultado":"verificado","detalle":"43 tablas, 36 objetos","commit_sha":"b662e413e43de8f444e68caebd9b54ea090aa9f2","git_tag":"","github_run_id":"manual"}
+{"fecha_utc":"2026-11-27T20:34:43Z","operacion":"restore","modo":"real","backup_id":"20261127T203326Z_b662e413e43d","resultado":"ok","detalle":"PostgreSQL: RESTAURADO (43 tablas; copia previa en rehnimarket_prev) | MinIO: RESTAURADO (36 objetos en el bucket; 36 desde el backup)","github_run_id":"manual","usuario":"rehnimarket"}
+
+## Bases de datos
+postgres
+rehnimarket_prev
+rehnimarket
+
+## Respuestas HTTP del backend desde su arranque (2026-11-27T20:34:43.403812784Z) hasta 2026-11-27T21:14:13Z
+  44975 HTTP/1.1" 200
+      2 HTTP/1.1" 401
+      2 HTTP/1.1" 404
+líneas con 5xx, ERROR o Traceback: 0
+origen de las peticiones (IP, conteo):
+  44168 [IP externa ocultada]
+    647 172.30.0.10
+    160 127.0.0.1
+      2 172.30.1.1
+
+## Tareas programadas de rehnimarket
+0 8 * * * cd $HOME/Rehni-Market && bash scripts/respaldar.sh >> backups/cron.log 2>&1
+comando rehnimarket instalado: no
+
+## Verificación externa desde el equipo del responsable (2026-11-27T21:14:15Z)
+rehnimarket.duckdns.org:
+  issuer=C=US, O=Let's Encrypt, CN=YE2
+  notBefore=Nov 27 18:49:11 2026 GMT
+  notAfter=Feb 25 18:49:10 2027 GMT
+apirehnimarket.duckdns.org:
+  issuer=C=US, O=Let's Encrypt, CN=YE2
+  notBefore=Nov 27 18:49:10 2026 GMT
+  notAfter=Feb 25 18:49:09 2027 GMT
+GET https://rehnimarket.duckdns.org/ -> 200
+{"Base de datos":"OK"} -> 200
+GET /public/products?limit=1 -> total 10
