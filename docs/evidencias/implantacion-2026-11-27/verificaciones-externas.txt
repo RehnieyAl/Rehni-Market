@@ -1,0 +1,36 @@
+# Verificaciones externas de solo lectura — 2026-11-27 18:54:55 UTC
+## Certificado TLS de rehnimarket.duckdns.org
+  issuer=C=US, O=Let's Encrypt, CN=YE1
+  subject=CN=rehnimarket.duckdns.org
+  notBefore=Nov 27 10:22:19 2026 GMT
+  notAfter=Feb 25 10:22:18 2027 GMT
+  X509v3 Subject Alternative Name: 
+      DNS:rehnimarket.duckdns.org
+  DNS: 68.211.137.214
+## Certificado TLS de apirehnimarket.duckdns.org
+  issuer=C=US, O=Let's Encrypt, CN=YE2
+  subject=CN=apirehnimarket.duckdns.org
+  notBefore=Nov 27 10:22:19 2026 GMT
+  notAfter=Feb 25 10:22:18 2027 GMT
+  X509v3 Subject Alternative Name: 
+      DNS:apirehnimarket.duckdns.org
+  DNS: 68.211.137.214
+## Redirección HTTP → HTTPS
+  HTTP/1.1 308 Permanent Redirect
+  Location: https://rehnimarket.duckdns.org/
+## Cabeceras del frontend
+  HTTP/2 200 
+  strict-transport-security: max-age=31536000
+  x-content-type-options: nosniff
+## Endpoints
+  https://apirehnimarket.duckdns.org/health/database -> 200 (0.601659s)
+  https://apirehnimarket.duckdns.org/public/advertisements -> 200 (0.600692s)
+  https://apirehnimarket.duckdns.org/docs -> 404 (0.590544s)
+  https://apirehnimarket.duckdns.org/openapi.json -> 404 (0.707005s)
+  https://rehnimarket.duckdns.org/products -> 200 (0.604927s)
+## Puertos internos desde Internet (deben estar cerrados o filtrados)
+  22 cerrado o filtrado desde esta red
+  5433 cerrado o filtrado desde esta red
+  8000 cerrado o filtrado desde esta red
+  9000 cerrado o filtrado desde esta red
+  9001 cerrado o filtrado desde esta red
