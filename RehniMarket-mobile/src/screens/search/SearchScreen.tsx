@@ -1,15 +1,16 @@
+/** Búsqueda de productos: el campo es el header (con Atrás), debounce de 2 caracteres y resultados paginados. */
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 
-import { getPublicProducts } from "@/api/productsService";
+import { getPublicProducts, toProductPage } from "@/api/productsService";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import { EmptyState } from "@/components/EmptyState";
-import { useProductList } from "@/hooks/useProductList";
+import { Button } from "@/components/Button";
+import { usePaginatedList } from "@/hooks/usePaginatedList";
 import { colors, fontSize, radii, spacing } from "@/theme";
-import type { PublicProductsPaginated } from "@/types/product";
 
 const DEBOUNCE_MS = 350;
 const MIN_QUERY_LENGTH = 2;
@@ -28,39 +29,54 @@ export function SearchScreen() {
   const active = query.length >= MIN_QUERY_LENGTH;
 
   const fetchPage = useCallback(
-    (page: number): Promise<PublicProductsPaginated> => {
+    (page: number) => {
       if (!active) {
-        return Promise.resolve({ page: 1, limit: 24, total: 0, total_pages: 0, products: [] });
+        return Promise.resolve({ page: 1, total: 0, total_pages: 0, items: [] });
       }
-      return getPublicProducts({ search: query, page, limit: 24, sort: "relevance" });
+      return getPublicProducts({ search: query, page, limit: 24, sort: "relevance" }).then(
+        toProductPage,
+      );
     },
     [query, active],
   );
 
-  const list = useProductList(fetchPage);
+  const list = usePaginatedList(fetchPage, "búsqueda");
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
+        <Pressable
+          onPress={() => router.back()}
+          style={styles.backButton}
+          accessibilityRole="button"
+          accessibilityLabel="Volver"
+        >
           <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
         </Pressable>
 
         <View style={styles.field}>
           <Ionicons name="search-outline" size={18} color={colors.textMuted} />
           <TextInput
+            keyboardAppearance="dark"
+            selectionColor={colors.link}
             value={input}
             onChangeText={setInput}
-            placeholder="Buscar productos..."
+            placeholder="Buscar productos"
             placeholderTextColor={colors.textMuted}
             autoFocus
             autoCorrect={false}
             returnKeyType="search"
+            accessibilityLabel="Buscar productos"
             style={styles.input}
           />
           {input.length > 0 && (
-            <Pressable onPress={() => setInput("")} hitSlop={8} accessibilityLabel="Limpiar">
-              <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+            <Pressable
+              onPress={() => setInput("")}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Borrar búsqueda"
+            >
+              <Ionicons name="close-circle" size={20} color={colors.textMuted} />
             </Pressable>
           )}
         </View>
@@ -68,18 +84,25 @@ export function SearchScreen() {
 
       {active ? (
         <ProductGrid
-          products={list.products}
+          products={list.items}
           loading={list.loading}
           failed={list.failed}
           onRetry={list.retry}
-          emptyMessage={`Sin resultados para "${query}".`}
+          emptyMessage={`No encontramos productos para «${query}».`}
           emptyIcon="search-outline"
+          emptyAction={
+            <Button
+              label="Ver todo el catálogo"
+              variant="outline"
+              onPress={() => router.push("/(user)/products")}
+            />
+          }
           onEndReached={list.loadMore}
           loadingMore={list.loadingMore}
           columnOptions={{ min: 2, max: 6, target: 180 }}
         />
       ) : (
-        <EmptyState icon="search-outline" message="Escribe al menos 2 caracteres para buscar." />
+        <EmptyState icon="search-outline" message="Escribe al menos 2 letras para buscar." />
       )}
     </SafeAreaView>
   );
@@ -93,19 +116,25 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
+    gap: spacing.xs,
+    paddingLeft: spacing.xs,
+    paddingRight: spacing.lg,
     paddingVertical: spacing.sm,
+  },
+  backButton: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
   field: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    height: 44,
-    borderRadius: radii.full,
-    borderWidth: 1,
-    borderColor: colors.border,
+    minHeight: 48,
+    borderRadius: radii.md,
+    backgroundColor: colors.surface,
     paddingHorizontal: spacing.md,
   },
   input: {

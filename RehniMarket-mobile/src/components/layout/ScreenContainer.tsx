@@ -1,3 +1,4 @@
+/** Contenedor de pantalla: safe area, ancho máximo responsive, scroll opcional, pull-to-refresh y barra inferior fija. */
 import type { ReactNode } from "react";
 import {
   KeyboardAvoidingView,
@@ -8,7 +9,7 @@ import {
   View,
 } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Edge } from "react-native-safe-area-context";
 
 import { colors, spacing } from "@/theme";
@@ -25,6 +26,10 @@ interface Props {
   keyboardShouldPersistTaps?: "always" | "handled" | "never";
   refreshing?: boolean;
   onRefresh?: () => void;
+  // Barra fija bajo el scroll (total + CTA). Con `footerInset` suma el inset inferior del
+  // sistema: necesario en pantallas empujadas, no en pestañas (la barra de pestañas ya lo cubre).
+  footer?: ReactNode;
+  footerInset?: boolean;
 }
 
 export function ScreenContainer({
@@ -38,8 +43,11 @@ export function ScreenContainer({
   keyboardShouldPersistTaps = "handled",
   refreshing,
   onRefresh,
+  footer,
+  footerInset = false,
 }: Props) {
   const { isLandscape, contentMaxWidth } = useResponsive();
+  const insets = useSafeAreaInsets();
 
   const cap = maxWidth ?? contentMaxWidth;
   const paddingHorizontal = padded ? spacing.lg : 0;
@@ -65,7 +73,9 @@ export function ScreenContainer({
       <RefreshControl
         refreshing={refreshing ?? false}
         onRefresh={onRefresh}
-        tintColor={colors.primary}
+        tintColor={colors.textSecondary}
+        colors={[colors.primary]}
+        progressBackgroundColor={colors.surfaceElevated}
       />
     ) : undefined;
 
@@ -87,6 +97,17 @@ export function ScreenContainer({
         </KeyboardAvoidingView>
       ) : (
         inner
+      )}
+
+      {footer && (
+        <View
+          style={[
+            styles.footer,
+            { paddingBottom: footerInset ? Math.max(insets.bottom, spacing.lg) : spacing.md },
+          ]}
+        >
+          <View style={[styles.footerInner, { maxWidth: cap }]}>{footer}</View>
+        </View>
       )}
     </SafeAreaView>
   );
@@ -113,5 +134,16 @@ const styles = StyleSheet.create({
   },
   innerScroll: {
     flexGrow: 1,
+  },
+  footer: {
+    paddingTop: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    backgroundColor: colors.background,
+  },
+  footerInner: {
+    width: "100%",
+    alignSelf: "center",
   },
 });

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+/** Hoja de filtros del catálogo: categoría, rango de precio, descuento y disponibilidad. */
+import { useState } from "react";
 import { Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 
 import { Sheet } from "@/components/ui/Sheet";
@@ -32,10 +33,12 @@ const EMPTY: CatalogFilters = {
 
 export function FiltersSheet({ visible, onClose, catalogs, value, onApply }: Props) {
   const [draft, setDraft] = useState<CatalogFilters>(value);
+  const [wasVisible, setWasVisible] = useState(visible);
 
-  useEffect(() => {
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
     if (visible) setDraft(value);
-  }, [visible, value]);
+  }
 
   const set = <K extends keyof CatalogFilters>(key: K, next: CatalogFilters[K]) =>
     setDraft((prev) => ({ ...prev, [key]: next }));
@@ -86,6 +89,8 @@ export function FiltersSheet({ visible, onClose, catalogs, value, onApply }: Pro
         <Text style={styles.groupLabel}>Rango de precio</Text>
         <View style={styles.priceRow}>
           <TextInput
+            keyboardAppearance="dark"
+            selectionColor={colors.link}
             value={draft.minPrice}
             onChangeText={(text) => set("minPrice", text.replace(/[^0-9]/g, ""))}
             placeholder="Mínimo"
@@ -93,8 +98,10 @@ export function FiltersSheet({ visible, onClose, catalogs, value, onApply }: Pro
             keyboardType="number-pad"
             style={styles.priceInput}
           />
-          <Text style={styles.priceDash}>–</Text>
+          <Text style={styles.priceDash}>a</Text>
           <TextInput
+            keyboardAppearance="dark"
+            selectionColor={colors.link}
             value={draft.maxPrice}
             onChangeText={(text) => set("maxPrice", text.replace(/[^0-9]/g, ""))}
             placeholder="Máximo"
@@ -162,7 +169,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   chipTextActive: {
-    color: colors.primary,
+    color: colors.link,
     fontWeight: fontWeight.medium,
   },
   priceRow: {
@@ -179,6 +186,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     fontSize: fontSize.base,
     color: colors.textPrimary,
+    backgroundColor: colors.surface,
   },
   priceDash: {
     color: colors.textMuted,

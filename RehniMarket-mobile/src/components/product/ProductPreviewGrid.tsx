@@ -1,6 +1,8 @@
+/** Cuadrícula fija (sin scroll propio) de tarjetas para las secciones de la Home. */
 import { StyleSheet, View } from "react-native";
 
-import { ProductCard } from "@/screens/home/components/ProductCard";
+import { ProductCard } from "@/components/product/ProductCard";
+import type { ProductCardKind } from "@/components/product/ProductCard";
 import { Skeleton } from "@/components/Skeleton";
 import { useResponsive } from "@/hooks/useResponsive";
 import { spacing } from "@/theme";
@@ -11,6 +13,7 @@ interface Props {
   loading?: boolean;
   skeletonCount?: number;
   outerPadding?: number;
+  cardKind?: ProductCardKind;
 }
 
 export function ProductPreviewGrid({
@@ -18,6 +21,7 @@ export function ProductPreviewGrid({
   loading = false,
   skeletonCount = 4,
   outerPadding = spacing.lg,
+  cardKind,
 }: Props) {
   const { width, contentMaxWidth, gutter, columns } = useResponsive();
 
@@ -32,9 +36,9 @@ export function ProductPreviewGrid({
       {items.map((item, index) => (
         <View key={loading ? index : (item as PublicProductCard).id} style={{ width: itemWidth }}>
           {loading ? (
-            <Skeleton height={itemWidth * 1.4} radius="md" />
+            <Skeleton height={itemWidth * 1.55} radius="md" />
           ) : (
-            <ProductCard product={item as PublicProductCard} />
+            <ProductCard product={item as PublicProductCard} kind={cardKind} />
           )}
         </View>
       ))}

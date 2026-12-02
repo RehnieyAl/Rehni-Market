@@ -1,6 +1,7 @@
+/** Entrada de código de 6 dígitos con salto automático entre casillas (verificación y recuperación). */
 import { useRef } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
-import type { NativeSyntheticEvent, TextInputKeyPressEventData } from "react-native";
+import type { TextInputInstance, TextInputKeyPressEvent } from "react-native";
 
 import { colors, fontSize, fontWeight, radii, spacing } from "@/theme";
 
@@ -12,7 +13,7 @@ interface Props {
 }
 
 export function CodeInput({ length = 6, value, onChange, disabled = false }: Props) {
-  const inputs = useRef<(TextInput | null)[]>([]);
+  const inputs = useRef<(TextInputInstance | null)[]>([]);
 
   const handleChange = (text: string, index: number) => {
     if (!/^\d?$/.test(text)) return;
@@ -26,10 +27,7 @@ export function CodeInput({ length = 6, value, onChange, disabled = false }: Pro
     }
   };
 
-  const handleKeyPress = (
-    event: NativeSyntheticEvent<TextInputKeyPressEventData>,
-    index: number,
-  ) => {
+  const handleKeyPress = (event: TextInputKeyPressEvent, index: number) => {
     if (event.nativeEvent.key === "Backspace" && !value[index] && index > 0) {
       inputs.current[index - 1]?.focus();
     }
@@ -39,6 +37,8 @@ export function CodeInput({ length = 6, value, onChange, disabled = false }: Pro
     <View style={styles.row}>
       {Array.from({ length }).map((_, index) => (
         <TextInput
+          keyboardAppearance="dark"
+          selectionColor={colors.link}
           key={index}
           ref={(el) => {
             inputs.current[index] = el;
@@ -72,6 +72,7 @@ const styles = StyleSheet.create({
     fontSize: fontSize.xl,
     fontWeight: fontWeight.bold,
     color: colors.textPrimary,
+    backgroundColor: colors.surface,
   },
   boxDisabled: {
     backgroundColor: colors.border,

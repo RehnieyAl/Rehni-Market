@@ -1,100 +1,119 @@
+/** Detalle de producto (Hero): galería, precio, vendedor, variantes, reseñas, garantías, relacionados, FAQ y barra de compra fija. */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 
 import { getProductDetail } from "@/api/productService";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { useFavorites } from "@/features/favorites/hooks/useFavorites";
 import { getApiErrorDetail, getApiErrorMessage } from "@/api/apiError";
-import { consumePendingAction } from "@/api/session";
-import type { PendingAction } from "@/api/session";
 import { useRequireUser } from "@/features/auth/hooks/useRequireUser";
+import { ReportSheet } from "@/features/reports/components/ReportSheet";
+import { ReviewsSection } from "@/features/reviews/components/ReviewsSection";
 import { ErrorCode } from "@/types/ErrorCode";
 import { Skeleton } from "@/components/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
+import { Button } from "@/components/Button";
 import { formatPrice } from "@/utils/formatPrice";
 import { deriveVariantAxes, firstLiveVariant, resolveVariant } from "@/utils/variantAxes";
+import { useApiResource } from "@/hooks/useApiResource";
 import { useResponsive } from "@/hooks/useResponsive";
-import { colors, fontSize, fontWeight, radii, spacing } from "@/theme";
-import type { PublicProductDetail } from "@/types/product";
+import { useToast } from "@/hooks/useToast";
+import { haptics } from "@/utils/haptics";
+import { colors, fontSize, fontWeight, lineHeight, spacing } from "@/theme";
 
 import { QuantityStepper } from "@/components/product/QuantityStepper";
 import { ProductGallery } from "./components/ProductGallery";
 import { ProductInfo } from "./components/ProductInfo";
+import { ProductSpecs } from "./components/ProductSpecs";
 import { ProductTaxLine } from "./components/ProductTaxLine";
 import { SellerCard } from "./components/SellerCard";
 import { VariantSelector } from "./components/VariantSelector";
 import { StockStatus } from "./components/StockStatus";
+import { ProductFaq } from "./components/ProductFaq";
+import { HomeProductSection } from "@/screens/home/components/HomeProductSection";
+import { getPublicProducts } from "@/api/productsService";
+import { InfoList } from "@/components/ui/InfoList";
+import type { InfoItem } from "@/components/ui/InfoList";
 
 interface Props {
   productId: string;
 }
 
 const JUST_ADDED_RESET_MS = 2500;
+const MAX_RELATED = 8;
+
+// Texto factual igual al de la web: no se promete envío gratis ni garantía oficial porque la API no los modela.
+function trustItems(isVerified: boolean): InfoItem[] {
+  return [
+    {
+      icon: "car-outline",
+      title: "Envío nacional",
+      description: "Coordinamos la entrega con transportadoras aliadas a todo el país.",
+    },
+    {
+      icon: "shield-checkmark-outline",
+      title: isVerified ? "Vendedor verificado" : "Vendedor registrado",
+      description: isVerified
+        ? "La empresa completó la verificación de su certificado en RehniMarket."
+        : "La empresa está registrada en RehniMarket.",
+    },
+    {
+      icon: "return-down-back-outline",
+      title: "Devolución fácil",
+      description:
+        "Si tu pedido fue entregado, puedes solicitar la devolución de un producto desde Mis pedidos.",
+    },
+    {
+      icon: "lock-closed-outline",
+      title: "Compra protegida",
+      description:
+        "Pagas con RehniCoin dentro de la plataforma; no compartes datos de pago con el vendedor.",
+    },
+  ];
+}
 
 export function ProductDetailScreen({ productId }: Props) {
   const router = useRouter();
   const requireUser = useRequireUser();
   const responsive = useResponsive();
+  const insets = useSafeAreaInsets();
+  const { showToast } = useToast();
   const { addItem } = useCart();
   const { isFavorite, toggleFavorite } = useFavorites();
 
-  const [product, setProduct] = useState<PublicProductDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const fetchProduct = useCallback(() => getProductDetail(productId), [productId]);
+
+  const {
+    data: product,
+    loading,
+    failed: loadFailed,
+    error: loadError,
+    reload,
+  } = useApiResource(fetchProduct, "detalle de producto");
+  const notFound = getApiErrorDetail(loadError)?.code === ErrorCode.PRODUCT_NOT_FOUND;
+  const failed = loadFailed && !notFound;
+
+  const relatedCatalogId = product?.catalog_id;
+  const fetchRelated = useCallback(async () => {
+    if (!relatedCatalogId) return [];
+    // Se pide uno de más porque el propio producto puede venir en la lista.
+    const { products } = await getPublicProducts({
+      catalogId: relatedCatalogId,
+      limit: MAX_RELATED + 1,
+    });
+    return products.filter((item) => item.id !== productId).slice(0, MAX_RELATED);
+  }, [relatedCatalogId, productId]);
 
   const [selected, setSelected] = useState<Record<string, string>>({});
   const [quantity, setQuantity] = useState(1);
 
   const [addingToCart, setAddingToCart] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
-
-  const [resumeAction, setResumeAction] = useState<PendingAction | null>(null);
-
-  const load = useCallback(async () => {
-    if (!productId) return;
-
-    try {
-      setLoading(true);
-      setNotFound(false);
-      setFailed(false);
-
-      const response = await getProductDetail(productId);
-
-      setProduct(response);
-      setSelected({});
-      setQuantity(1);
-    } catch (error) {
-      console.error("Error cargando el producto:", error);
-
-      const detail = getApiErrorDetail(error);
-
-      if (detail?.code === ErrorCode.PRODUCT_NOT_FOUND) {
-        setNotFound(true);
-      } else {
-        setFailed(true);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [productId]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const axes = useMemo(
     () => (product ? deriveVariantAxes(product.variants) : []),
@@ -197,6 +216,13 @@ export function ProductDetailScreen({ productId }: Props) {
       setAddingToCart(true);
       await addItem(product.id, quantity, activeVariant?.id);
       setJustAdded(true);
+      haptics.added();
+      showToast({
+        message:
+          quantity === 1 ? "Agregado al carrito" : `${quantity} unidades agregadas al carrito`,
+        actionLabel: "Ver carrito",
+        onAction: () => router.navigate("/(user)/(tabs)/cart"),
+      });
     } catch (error) {
       Alert.alert(
         "No se pudo agregar",
@@ -214,6 +240,8 @@ export function ProductDetailScreen({ productId }: Props) {
     activeVariant,
     quantity,
     addItem,
+    showToast,
+    router,
   ]);
 
   const handleShare = () => {
@@ -227,6 +255,7 @@ export function ProductDetailScreen({ productId }: Props) {
   const handleToggleFavorite = () => {
     if (!product || !requireUser()) return;
 
+    haptics.selection();
     toggleFavorite(product.id).catch((error) =>
       Alert.alert("No se pudo actualizar", getApiErrorMessage(error, "Intenta de nuevo.")),
     );
@@ -237,32 +266,6 @@ export function ProductDetailScreen({ productId }: Props) {
     const timer = setTimeout(() => setJustAdded(false), JUST_ADDED_RESET_MS);
     return () => clearTimeout(timer);
   }, [justAdded]);
-
-  useEffect(() => {
-    if (!product) return;
-
-    const pending = consumePendingAction();
-    if (!pending || pending.type !== "ADD_TO_CART" || pending.productId !== product.id) return;
-
-    if (pending.variantId) {
-      const variant = product.variants.find((candidate) => candidate.id === pending.variantId);
-      if (variant) {
-        setSelected(
-          Object.fromEntries(variant.options.map((option) => [option.attribute, option.value])),
-        );
-      }
-    }
-
-    setQuantity(pending.quantity);
-    setResumeAction(pending);
-  }, [product]);
-
-  useEffect(() => {
-    if (!resumeAction) return;
-
-    setResumeAction(null);
-    handleAddToCart();
-  }, [resumeAction, handleAddToCart]);
 
   const twoColumn =
     responsive.atLeast("lg") || (responsive.atLeast("md") && responsive.isLandscape);
@@ -275,8 +278,20 @@ export function ProductDetailScreen({ productId }: Props) {
     ? Math.min(440, Math.round(innerWidth * 0.46))
     : Math.min(460, innerWidth);
 
-  const ctaDisabled =
-    !canAddToCart || stock <= 0 || addingToCart || invalidCombination;
+  const needsChoice = requiresVariant && !allAxesChosen;
+  const ctaDisabled = !canAddToCart || stock <= 0 || invalidCombination;
+  // El botón dice por qué no se puede agregar, en vez de quedar gris sin explicación.
+  const ctaLabel = needsChoice
+    ? axes.length === 1
+      ? `Elige ${axes[0].name.toLowerCase()}`
+      : "Elige las opciones"
+    : invalidCombination
+      ? "Combinación no disponible"
+      : stock <= 0
+        ? "Agotado"
+        : justAdded
+          ? "Agregado"
+          : "Agregar al carrito";
 
   const gallery = (
     <ProductGallery
@@ -311,6 +326,9 @@ export function ProductDetailScreen({ productId }: Props) {
         companyName={product.company_name}
         companyLogo={product.company_logo}
         isVerified={product.company_is_verified}
+        onPress={() =>
+          router.push({ pathname: "/(user)/store/[id]", params: { id: product.company_id } })
+        }
       />
 
       {requiresVariant && (
@@ -328,43 +346,6 @@ export function ProductDetailScreen({ productId }: Props) {
         stock={stock}
       />
 
-      {invalidCombination ? (
-        <Text style={styles.selectVariantHint}>Esa combinación no está disponible.</Text>
-      ) : requiresVariant && !allAxesChosen ? (
-        <Text style={styles.selectVariantHint}>
-          Elige {axes.length === 1 ? "una opción" : "todas las opciones"} para continuar.
-        </Text>
-      ) : null}
-
-      <View style={styles.buyRow}>
-        <QuantityStepper
-          value={quantity}
-          max={stock}
-          onChange={setQuantity}
-          disabled={stock <= 0}
-        />
-
-        <Pressable
-          style={[styles.cta, ctaDisabled && styles.ctaDisabled]}
-          disabled={ctaDisabled}
-          onPress={handleAddToCart}
-        >
-          {addingToCart ? (
-            <ActivityIndicator color={colors.textOnPrimary} />
-          ) : (
-            <>
-              <Ionicons
-                name={justAdded ? "checkmark" : "cart-outline"}
-                size={18}
-                color={colors.textOnPrimary}
-              />
-              <Text style={styles.ctaText}>
-                {justAdded ? "Agregado" : "Agregar al carrito"}
-              </Text>
-            </>
-          )}
-        </Pressable>
-      </View>
     </>
   );
 
@@ -375,43 +356,88 @@ export function ProductDetailScreen({ productId }: Props) {
     </View>
   ) : null;
 
-  return (
-    <SafeAreaView
-      style={styles.safeArea}
-      edges={responsive.isLandscape ? ["top", "left", "right"] : ["top"]}
+  const specs = product ? <ProductSpecs attributes={product.attributes ?? []} /> : null;
+
+  const reportLink = product ? (
+    <Pressable
+      style={styles.reportLink}
+      onPress={() => requireUser() && setReportOpen(true)}
+      accessibilityRole="button"
     >
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
-          <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-        </Pressable>
+      <Ionicons name="flag-outline" size={16} color={colors.textMuted} />
+      <Text style={styles.reportText}>Denunciar producto</Text>
+    </Pressable>
+  ) : null;
 
-        {product && (
-          <View style={styles.headerActions}>
-            <Pressable
-              onPress={handleToggleFavorite}
-              hitSlop={8}
-              accessibilityLabel={
-                isFavorite(product.id) ? "Quitar de favoritos" : "Agregar a favoritos"
-              }
-            >
-              <Ionicons
-                name={isFavorite(product.id) ? "heart" : "heart-outline"}
-                size={22}
-                color={isFavorite(product.id) ? colors.primary : colors.textPrimary}
-              />
-            </Pressable>
+  const extras = product ? (
+    <>
+      <InfoList items={trustItems(product.company_is_verified)} />
+      <HomeProductSection
+        key={product.id}
+        title="Productos relacionados"
+        layout="rail"
+        limit={MAX_RELATED}
+        fetcher={fetchRelated}
+        onSeeAll={() =>
+          router.push({
+            pathname: "/(user)/products",
+            params: { catalogId: product.catalog_id, catalogName: product.catalog_name },
+          })
+        }
+      />
+      <ProductFaq />
+    </>
+  ) : null;
 
-            <Pressable onPress={handleShare} hitSlop={8} accessibilityLabel="Compartir">
-              <Ionicons name="share-outline" size={22} color={colors.textPrimary} />
-            </Pressable>
-          </View>
-        )}
-      </View>
+  const reviews = product ? (
+    <ReviewsSection
+      productId={product.id}
+      averageRating={product.average_rating}
+      reviewCount={product.review_count}
+      distribution={product.rating_distribution}
+    />
+  ) : null;
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={["left", "right"]}>
+      <Stack.Screen
+        options={{
+          headerRight: product
+            ? () => (
+                <View style={styles.headerActions}>
+                  <Pressable
+                    onPress={handleToggleFavorite}
+                    style={styles.headerButton}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isFavorite(product.id) }}
+                    accessibilityLabel={
+                      isFavorite(product.id) ? "Quitar de favoritos" : "Agregar a favoritos"
+                    }
+                  >
+                    <Ionicons
+                      name={isFavorite(product.id) ? "heart" : "heart-outline"}
+                      size={24}
+                      color={isFavorite(product.id) ? colors.offer : colors.textPrimary}
+                    />
+                  </Pressable>
+                  <Pressable
+                    onPress={handleShare}
+                    style={styles.headerButton}
+                    accessibilityRole="button"
+                    accessibilityLabel="Compartir"
+                  >
+                    <Ionicons name="share-outline" size={24} color={colors.textPrimary} />
+                  </Pressable>
+                </View>
+              )
+            : undefined,
+        }}
+      />
 
       {loading ? (
         <View style={styles.stateOuter}>
           <View style={[styles.stateContent, { maxWidth: frameMaxWidth }]}>
-            <Skeleton height={galleryWidth} radius="lg" />
+            <Skeleton height={galleryWidth} radius="md" />
             <Skeleton width="40%" height={14} />
             <Skeleton width="85%" height={26} />
             <Skeleton width="45%" height={26} />
@@ -421,20 +447,23 @@ export function ProductDetailScreen({ productId }: Props) {
         </View>
       ) : notFound ? (
         <View style={styles.centerContent}>
-          <EmptyState icon="cube-outline" message="No encontramos este producto." />
-
-          <Pressable onPress={() => router.back()} style={styles.backLink}>
-            <Text style={styles.backLinkText}>Volver</Text>
-          </Pressable>
+          <EmptyState
+            icon="cube-outline"
+            title="No encontramos este producto"
+            message="Puede que la tienda lo haya retirado."
+            action={<Button label="Volver" variant="outline" onPress={() => router.back()} />}
+          />
         </View>
       ) : failed ? (
         <View style={styles.centerContent}>
-          <ErrorState message="No se pudo cargar el producto." onRetry={load} />
+          <ErrorState message="No se pudo cargar el producto." onRetry={reload} />
         </View>
       ) : product ? (
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
         >
           <View style={[styles.frame, { maxWidth: frameMaxWidth }]}>
             {twoColumn ? (
@@ -444,17 +473,58 @@ export function ProductDetailScreen({ productId }: Props) {
                   <View style={styles.infoColumn}>{infoBlocks}</View>
                 </View>
                 {description}
+                {specs}
+                {reviews}
+                {extras}
+                {reportLink}
               </>
             ) : (
               <>
                 <View style={styles.galleryCenter}>{gallery}</View>
                 {infoBlocks}
                 {description}
+                {specs}
+                {reviews}
+                {extras}
+                {reportLink}
               </>
             )}
           </View>
         </ScrollView>
       ) : null}
+
+      {product && (
+        <View style={[styles.buyBar, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
+          <QuantityStepper
+            value={quantity}
+            max={stock}
+            onChange={setQuantity}
+            disabled={ctaDisabled}
+          />
+          <Button
+            label={ctaLabel}
+            onPress={handleAddToCart}
+            loading={addingToCart}
+            disabled={ctaDisabled}
+            icon={
+              justAdded ? (
+                <Ionicons name="checkmark" size={20} color={colors.textOnPrimary} />
+              ) : undefined
+            }
+            style={styles.cta}
+          />
+        </View>
+      )}
+
+      {product && (
+        <ReportSheet
+          visible={reportOpen}
+          onClose={() => setReportOpen(false)}
+          targetType="product"
+          targetId={product.id}
+          targetName={product.name}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -464,20 +534,19 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-  },
   headerActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
+  },
+  headerButton: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
   scrollContent: {
     alignItems: "center",
+    paddingTop: spacing.sm,
     paddingBottom: spacing.xxl,
   },
   frame: {
@@ -513,58 +582,41 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
-  backLink: {
-    alignSelf: "center",
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    borderColor: colors.primary,
-  },
-  backLinkText: {
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.primary,
-  },
   description: {
     gap: spacing.xs,
   },
+  reportLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: spacing.xs,
+    minHeight: 44,
+  },
+  reportText: {
+    fontSize: fontSize.xs,
+    color: colors.textMuted,
+  },
   descriptionTitle: {
-    fontSize: fontSize.base,
+    fontSize: fontSize.xl,
     fontWeight: fontWeight.bold,
     color: colors.textPrimary,
   },
   descriptionText: {
     fontSize: fontSize.sm,
-    lineHeight: 20,
+    lineHeight: lineHeight.sm,
     color: colors.textSecondary,
   },
-  selectVariantHint: {
-    marginTop: -spacing.sm,
-    fontSize: fontSize.sm,
-    color: colors.warning,
-  },
-  buyRow: {
+  buyBar: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    backgroundColor: colors.background,
   },
   cta: {
     flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-    height: 52,
-    borderRadius: radii.md,
-    backgroundColor: colors.primary,
-  },
-  ctaDisabled: {
-    opacity: 0.5,
-  },
-  ctaText: {
-    fontSize: fontSize.base,
-    fontWeight: fontWeight.semibold,
-    color: colors.textOnPrimary,
   },
 });

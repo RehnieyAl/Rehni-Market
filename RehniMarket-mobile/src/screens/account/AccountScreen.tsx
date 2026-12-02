@@ -1,16 +1,20 @@
+/** Configuración de cuenta: foto de perfil, editar nombre, teléfono y correo, y cambiar contraseña. */
 import { useState } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { forgotPassword, updateMe } from "@/api/authService";
+import { forgotPassword, updateMe, updateMePhoto } from "@/api/authService";
 import { getApiErrorMessage } from "@/api/apiError";
 import { ScreenContainer } from "@/components/layout/ScreenContainer";
 import { TextField } from "@/components/TextField";
 import { Button } from "@/components/Button";
 import { FormError } from "@/components/FormError";
-import { colors, fontSize, fontWeight, radii, shadows, spacing } from "@/theme";
+import { pickImages, validateImage } from "@/utils/imageUpload";
+import type { PickedImage } from "@/utils/imageUpload";
+import { colors, fontSize, fontWeight, radii, spacing } from "@/theme";
 
 export function AccountScreen() {
   const router = useRouter();
@@ -23,6 +27,8 @@ export function AccountScreen() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sendingCode, setSendingCode] = useState(false);
+  const [photo, setPhoto] = useState<PickedImage | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   const initial = user?.name?.charAt(0)?.toUpperCase() ?? "?";
 
@@ -65,6 +71,48 @@ export function AccountScreen() {
     }
   };
 
+  const handlePickPhoto = async () => {
+    try {
+      const result = await pickImages({ limit: 1, square: true });
+      if (result.status === "denied") {
+        Alert.alert(
+          "Sin acceso a tus fotos",
+          "Permite el acceso a la galería en los ajustes del teléfono para cambiar tu foto.",
+        );
+        return;
+      }
+      if (result.status !== "picked") return;
+
+      const picked = result.images[0];
+      const invalid = validateImage(picked);
+      if (invalid) {
+        Alert.alert("No se puede usar esta imagen", invalid);
+        return;
+      }
+      setPhoto(picked);
+    } catch {
+      Alert.alert("No se pudo abrir la galería", "Intenta de nuevo.");
+    }
+  };
+
+  const handleUploadPhoto = async () => {
+    if (!photo) return;
+
+    try {
+      setUploadingPhoto(true);
+      await updateMePhoto(photo);
+      await refreshSession();
+      setPhoto(null);
+    } catch (err) {
+      Alert.alert(
+        "No se pudo actualizar la foto",
+        getApiErrorMessage(err, "Intenta de nuevo."),
+      );
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
   const handleChangePassword = () => {
     if (!user) return;
 
@@ -101,13 +149,17 @@ export function AccountScreen() {
   };
 
   return (
-    <ScreenContainer scroll maxWidth={560}>
-      <Text style={styles.title}>Configuración de cuenta</Text>
+    <ScreenContainer scroll maxWidth={560} edges={[]}>
 
       <View style={styles.avatarRow}>
         <View style={styles.avatar}>
-          {user?.profileImagen ? (
-            <Image source={{ uri: user.profileImagen }} style={styles.avatarImage} />
+          {photo || user?.profileImagen ? (
+            <Image
+              source={{ uri: photo?.uri ?? user?.profileImagen ?? undefined }}
+              style={styles.avatarImage}
+              contentFit="cover"
+              accessibilityLabel="Foto de perfil"
+            />
           ) : (
             <Text style={styles.avatarInitial}>{initial}</Text>
           )}
@@ -118,11 +170,37 @@ export function AccountScreen() {
         </View>
       </View>
 
+      <View style={styles.photoActions}>
+        {photo ? (
+          <>
+            <Button
+              label="Descartar"
+              variant="text"
+              onPress={() => setPhoto(null)}
+              disabled={uploadingPhoto}
+            />
+            <Button
+              label="Guardar foto"
+              variant="outline"
+              onPress={handleUploadPhoto}
+              loading={uploadingPhoto}
+            />
+          </>
+        ) : (
+          <Button
+            label="Cambiar foto"
+            variant="outline"
+            onPress={handlePickPhoto}
+            icon={<Ionicons name="image-outline" size={20} color={colors.textPrimary} />}
+          />
+        )}
+      </View>
+
       <View style={styles.card}>
         <View style={styles.cardHeader}>
           <Text style={styles.cardTitle}>Información personal</Text>
           {!editing && (
-            <Button label="Editar" variant="outline" onPress={startEditing} style={styles.editButton} />
+            <Button label="Editar" variant="text" onPress={startEditing} />
           )}
         </View>
 
@@ -132,6 +210,8 @@ export function AccountScreen() {
 
             <TextField
               label="Nombre"
+              autoComplete="name"
+              textContentType="name"
               icon="person-outline"
               value={name}
               onChangeText={setName}
@@ -139,6 +219,8 @@ export function AccountScreen() {
             />
             <TextField
               label="Teléfono"
+              autoComplete="tel"
+              textContentType="telephoneNumber"
               icon="call-outline"
               keyboardType="number-pad"
               maxLength={10}
@@ -147,6 +229,8 @@ export function AccountScreen() {
             />
             <TextField
               label="Correo electrónico"
+              autoComplete="email"
+              textContentType="emailAddress"
               icon="mail-outline"
               keyboardType="email-address"
               autoCapitalize="none"
@@ -158,12 +242,12 @@ export function AccountScreen() {
             <View style={styles.formActions}>
               <Button
                 label="Cancelar"
-                variant="outline"
+                variant="text"
                 onPress={() => setEditing(false)}
-                style={styles.formAction}
+                disabled={saving}
               />
               <Button
-                label={saving ? "Guardando..." : "Guardar"}
+                label="Guardar cambios"
                 onPress={handleSave}
                 loading={saving}
                 style={styles.formAction}
@@ -172,9 +256,9 @@ export function AccountScreen() {
           </View>
         ) : (
           <View style={styles.readRows}>
-            <ReadRow label="Nombre" value={user?.name ?? "—"} />
-            <ReadRow label="Teléfono" value={user?.tell ?? "—"} />
-            <ReadRow label="Correo electrónico" value={user?.email ?? "—"} />
+            <ReadRow label="Nombre" value={user?.name ?? "Sin registrar"} />
+            <ReadRow label="Teléfono" value={user?.tell ?? "Sin registrar"} />
+            <ReadRow label="Correo electrónico" value={user?.email ?? "Sin registrar"} />
           </View>
         )}
       </View>
@@ -185,14 +269,12 @@ export function AccountScreen() {
           Cambia tu contraseña verificando tu correo electrónico.
         </Text>
         <Button
-          label={sendingCode ? "Enviando código..." : "Cambiar contraseña"}
+          label="Cambiar contraseña"
           variant="outline"
           onPress={handleChangePassword}
           loading={sendingCode}
         />
       </View>
-
-      <Button label="Cerrar sesión" variant="outline" onPress={logout} style={styles.logout} />
     </ScreenContainer>
   );
 }
@@ -207,17 +289,17 @@ function ReadRow({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  title: {
-    fontSize: fontSize.xxl,
-    fontWeight: fontWeight.bold,
-    color: colors.textPrimary,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.lg,
-  },
   avatarRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
+    paddingVertical: spacing.xl,
+  },
+  photoActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    marginTop: -spacing.md,
     marginBottom: spacing.lg,
   },
   avatar: {
@@ -234,9 +316,9 @@ const styles = StyleSheet.create({
     height: "100%",
   },
   avatarInitial: {
-    fontSize: fontSize.xxl,
+    fontSize: fontSize.xl,
     fontWeight: fontWeight.bold,
-    color: colors.primary,
+    color: colors.link,
   },
   avatarInfo: {
     flex: 1,
@@ -252,14 +334,11 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   card: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
+    borderRadius: radii.md,
     backgroundColor: colors.surface,
     padding: spacing.lg,
     gap: spacing.md,
     marginBottom: spacing.lg,
-    ...shadows.card,
   },
   cardHeader: {
     flexDirection: "row",
@@ -276,14 +355,12 @@ const styles = StyleSheet.create({
     fontSize: fontSize.sm,
     color: colors.textSecondary,
   },
-  editButton: {
-    paddingHorizontal: spacing.md,
-  },
   form: {
     gap: spacing.md,
   },
   formActions: {
     flexDirection: "row",
+    alignItems: "center",
     gap: spacing.sm,
   },
   formAction: {
@@ -300,10 +377,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   readValue: {
-    fontSize: fontSize.sm,
+    fontSize: fontSize.base,
     color: colors.textPrimary,
-  },
-  logout: {
-    marginBottom: spacing.xxl,
   },
 });

@@ -1,3 +1,4 @@
+/** Bloque de carga (placeholder) con el color de borde del tema. */
 import { StyleSheet, View } from "react-native";
 import type { DimensionValue } from "react-native";
 

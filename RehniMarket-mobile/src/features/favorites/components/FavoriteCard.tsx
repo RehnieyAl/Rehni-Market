@@ -1,10 +1,11 @@
+/** Tarjeta de producto favorito: misma gramática que la tarjeta de listado (placa + texto) con el corazón para quitarlo. */
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 
 import { PriceBlock } from "@/components/product/PriceBlock";
-import { colors, fontSize, fontWeight, radii, shadows, spacing } from "@/theme";
+import { ProductPlate } from "@/components/product/ProductPlate";
+import { colors, fontSize, lineHeight, spacing } from "@/theme";
 import type { FavoriteProduct } from "@/types/favorite";
 
 interface Props {
@@ -18,46 +19,37 @@ export function FavoriteCard({ product, busy, onRemove }: Props) {
 
   return (
     <Pressable
-      style={styles.container}
+      style={({ pressed }) => [styles.container, pressed && styles.pressed]}
       onPress={() => router.push({ pathname: "/(user)/product/[id]", params: { id: product.id } })}
+      accessibilityRole="button"
+      accessibilityLabel={product.name}
     >
-      <View style={styles.imageWrapper}>
-        {product.image ? (
-          <Image source={{ uri: product.image }} style={styles.image} contentFit="contain" />
-        ) : (
-          <Ionicons name="image-outline" size={28} color={colors.textMuted} />
-        )}
-
+      <ProductPlate uri={product.image} recyclingKey={product.id}>
         <Pressable
           style={styles.removeButton}
           onPress={onRemove}
           disabled={busy}
           hitSlop={8}
+          accessibilityRole="button"
           accessibilityLabel={`Quitar ${product.name} de favoritos`}
         >
-          <Ionicons name="heart" size={16} color={colors.primary} />
+          <Ionicons name="heart" size={20} color={colors.offer} />
         </Pressable>
-      </View>
+      </ProductPlate>
 
       <View style={styles.info}>
-        <Text style={styles.company} numberOfLines={1}>
-          {product.companyName}
-        </Text>
         <Text style={styles.name} numberOfLines={2}>
           {product.name}
         </Text>
-
         <PriceBlock
           price={product.price}
           finalPrice={product.finalPrice}
           discountEnabled={product.discountEnabled}
           discountPercentage={null}
-          showBadge={false}
         />
-
-        {!product.isActive && (
-          <Text style={styles.unavailable}>Este producto ya no está disponible.</Text>
-        )}
+        <Text style={styles.meta} numberOfLines={1}>
+          {product.isActive ? product.companyName : "Ya no está disponible"}
+        </Text>
       </View>
     </Pressable>
   );
@@ -65,52 +57,33 @@ export function FavoriteCard({ product, busy, onRemove }: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    backgroundColor: colors.surface,
-    overflow: "hidden",
-    ...shadows.card,
+    flex: 1,
+    gap: spacing.sm,
   },
-  imageWrapper: {
-    aspectRatio: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.background,
-    padding: spacing.sm,
-  },
-  image: {
-    width: "100%",
-    height: "100%",
+  pressed: {
+    opacity: 0.85,
   },
   removeButton: {
     position: "absolute",
     right: spacing.xs,
     top: spacing.xs,
-    width: 28,
-    height: 28,
-    borderRadius: radii.full,
-    backgroundColor: colors.background,
+    width: 36,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
-    ...shadows.card,
   },
   info: {
-    padding: spacing.sm,
-    gap: spacing.xs,
-  },
-  company: {
-    fontSize: fontSize.xs,
-    color: colors.textMuted,
+    gap: 2,
   },
   name: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
+    lineHeight: lineHeight.sm,
     color: colors.textPrimary,
-    minHeight: 34,
+    minHeight: lineHeight.sm * 2,
   },
-  unavailable: {
+  meta: {
     fontSize: fontSize.xs,
-    color: colors.warning,
+    lineHeight: lineHeight.xs,
+    color: colors.textMuted,
   },
 });

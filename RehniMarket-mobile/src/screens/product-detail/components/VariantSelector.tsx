@@ -1,8 +1,10 @@
+/** Selector de variantes por ejes (color, talla…): marca combinaciones agotadas o inexistentes. */
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { deriveVariantAxes, isOptionAvailable } from "@/utils/variantAxes";
 import { colors, fontSize, fontWeight, radii, spacing } from "@/theme";
 import type { PublicProductVariant } from "@/types/product";
+import { haptics } from "@/utils/haptics";
 
 interface Props {
   variants: PublicProductVariant[];
@@ -24,10 +26,10 @@ export function VariantSelector({ variants, selected, onChange }: Props) {
           <View key={axis.name} style={styles.axis}>
             <Text style={styles.axisTitle}>
               {axis.name}
-              {chosen ? `: ${chosen}` : ""}
+              {chosen ? <Text style={styles.axisValue}>{`: ${chosen}`}</Text> : null}
             </Text>
 
-            <View style={styles.values}>
+            <View style={styles.values} accessibilityRole="radiogroup" accessibilityLabel={axis.name}>
               {axis.values.map(({ value, hex }) => {
                 const available = isOptionAvailable(
                   variants,
@@ -37,20 +39,27 @@ export function VariantSelector({ variants, selected, onChange }: Props) {
                   value,
                 );
                 const isSelected = chosen === value;
+                const select = () => {
+                  if (isSelected) return;
+                  haptics.selection();
+                  onChange(axis.name, value);
+                };
 
                 if (axis.isColor) {
                   return (
                     <Pressable
                       key={value}
                       disabled={!available}
-                      onPress={() => onChange(axis.name, value)}
+                      onPress={select}
                       hitSlop={4}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: isSelected, disabled: !available }}
                       accessibilityLabel={
                         available ? value : `${value} (no disponible con la selección actual)`
                       }
                       style={[
                         styles.swatch,
-                        { backgroundColor: hex ?? "#E5E7EB" },
+                        { backgroundColor: hex ?? colors.borderStrong },
                         isSelected && styles.swatchSelected,
                         !available && styles.optionDisabled,
                       ]}
@@ -62,7 +71,9 @@ export function VariantSelector({ variants, selected, onChange }: Props) {
                   <Pressable
                     key={value}
                     disabled={!available}
-                    onPress={() => onChange(axis.name, value)}
+                    onPress={select}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: isSelected, disabled: !available }}
                     style={[
                       styles.chip,
                       isSelected && styles.chipSelected,
@@ -99,6 +110,9 @@ const styles = StyleSheet.create({
   axisTitle: {
     fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
+    color: colors.textSecondary,
+  },
+  axisValue: {
     color: colors.textPrimary,
   },
   values: {
@@ -107,25 +121,30 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   swatch: {
-    width: 36,
-    height: 36,
+    width: 40,
+    height: 40,
     borderRadius: radii.full,
-    borderWidth: 2,
-    borderColor: colors.borderStrong,
+    borderWidth: 3,
+    borderColor: colors.background,
+    outlineWidth: 1,
+    outlineColor: colors.borderStrong,
   },
   swatchSelected: {
-    borderColor: colors.primary,
+    outlineWidth: 2,
+    outlineColor: colors.link,
   },
   chip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: spacing.lg,
     borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.borderStrong,
   },
   chipSelected: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primary,
+    borderWidth: 2,
+    borderColor: colors.link,
+    backgroundColor: colors.primaryMuted,
   },
   chipText: {
     fontSize: fontSize.sm,
@@ -133,7 +152,7 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   chipTextSelected: {
-    color: colors.textOnPrimary,
+    fontWeight: fontWeight.semibold,
   },
   chipTextDisabled: {
     color: colors.textMuted,

@@ -1,13 +1,12 @@
+/** Colecciones públicas (Ofertas y Novedades) en grilla paginada; el título lo pone el header nativo. */
 import { useCallback } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
 
-import { getPublicNewProducts, getPublicOffers } from "@/api/productsService";
+import { getPublicNewProducts, getPublicOffers, toProductPage } from "@/api/productsService";
 import { ProductGrid } from "@/components/product/ProductGrid";
-import { useProductList } from "@/hooks/useProductList";
-import { colors, fontSize, fontWeight, spacing } from "@/theme";
+import { usePaginatedList } from "@/hooks/usePaginatedList";
+import { colors, fontSize, spacing } from "@/theme";
 
 interface Props {
   variant: "offers" | "new";
@@ -15,7 +14,7 @@ interface Props {
 
 const CONFIG = {
   offers: {
-    title: "Ofertas especiales",
+    title: "Ofertas",
     subtitle: "Productos con descuento vigente.",
     emptyMessage: "No hay ofertas disponibles en este momento.",
     fetch: getPublicOffers,
@@ -29,27 +28,20 @@ const CONFIG = {
 } as const;
 
 export function CollectionScreen({ variant }: Props) {
-  const router = useRouter();
   const config = CONFIG[variant];
 
-  const fetchPage = useCallback((page: number) => config.fetch(page, 24), [config]);
-  const list = useProductList(fetchPage);
+  const fetchPage = useCallback(
+    (page: number) => config.fetch(page, 24).then(toProductPage),
+    [config],
+  );
+  const list = usePaginatedList(fetchPage, config.title);
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
-          <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-        </Pressable>
-
-        <View style={styles.titleGroup}>
-          <Text style={styles.title}>{config.title}</Text>
-          <Text style={styles.subtitle}>{config.subtitle}</Text>
-        </View>
-      </View>
+    <SafeAreaView style={styles.safeArea} edges={["left", "right"]}>
+      <Text style={styles.subtitle}>{config.subtitle}</Text>
 
       <ProductGrid
-        products={list.products}
+        products={list.items}
         loading={list.loading}
         failed={list.failed}
         onRetry={list.retry}
@@ -60,6 +52,7 @@ export function CollectionScreen({ variant }: Props) {
         refreshing={list.refreshing}
         onRefresh={list.refresh}
         columnOptions={{ min: 2, max: 6, target: 180 }}
+        cardKind={variant === "new" ? "new" : "default"}
       />
     </SafeAreaView>
   );
@@ -70,23 +63,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-  },
-  titleGroup: {
-    flex: 1,
-  },
-  title: {
-    fontSize: fontSize.lg,
-    fontWeight: fontWeight.bold,
-    color: colors.textPrimary,
-  },
   subtitle: {
-    fontSize: fontSize.xs,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.md,
+    fontSize: fontSize.sm,
     color: colors.textSecondary,
   },
 });

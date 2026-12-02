@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from "react-native";
+/** Fila "Vendido por" bajo el precio: logo en círculo, tienda, verificación y acceso a su perfil. */
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -8,11 +9,17 @@ interface Props {
   companyName: string;
   companyLogo: string | null;
   isVerified: boolean;
+  onPress: () => void;
 }
 
-export function SellerCard({ companyName, companyLogo, isVerified }: Props) {
+export function SellerCard({ companyName, companyLogo, isVerified, onPress }: Props) {
   return (
-    <View style={styles.container}>
+    <Pressable
+      style={({ pressed }) => [styles.container, pressed && styles.pressed]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Vendido por ${companyName}${isVerified ? ", tienda verificada" : ""}. Ver la tienda`}
+    >
       <View style={styles.logoWrapper}>
         {companyLogo ? (
           <Image source={{ uri: companyLogo }} style={styles.logo} contentFit="cover" />
@@ -23,44 +30,39 @@ export function SellerCard({ companyName, companyLogo, isVerified }: Props) {
 
       <View style={styles.info}>
         <Text style={styles.label}>Vendido por</Text>
-
         <View style={styles.nameRow}>
           <Text style={styles.name} numberOfLines={1}>
             {companyName}
           </Text>
-
-          {isVerified && (
-            <Ionicons name="checkmark-circle" size={16} color={colors.primary} />
-          )}
+          {isVerified && <Ionicons name="checkmark-circle" size={16} color={colors.link} />}
         </View>
-
-        {isVerified && (
-          <View style={styles.verifiedRow}>
-            <Ionicons name="shield-checkmark-outline" size={12} color={colors.success} />
-            <Text style={styles.verifiedText}>Empresa verificada</Text>
-          </View>
-        )}
+        {isVerified && <Text style={styles.verified}>Tienda verificada</Text>}
       </View>
-    </View>
+
+      <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  pressed: {
+    opacity: 0.7,
+  },
   container: {
+    minHeight: 64,
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radii.md,
-    borderWidth: 1,
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
   },
   logoWrapper: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.sm,
-    backgroundColor: colors.background,
+    width: 40,
+    height: 40,
+    borderRadius: radii.full,
+    backgroundColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -88,14 +90,8 @@ const styles = StyleSheet.create({
     fontWeight: fontWeight.semibold,
     color: colors.textPrimary,
   },
-  verifiedRow: {
-    marginTop: 2,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  verifiedText: {
+  verified: {
     fontSize: fontSize.xs,
-    color: colors.success,
+    color: colors.textSecondary,
   },
 });

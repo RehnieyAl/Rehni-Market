@@ -8,6 +8,7 @@ export default function CartRoute() {
   if (!isUser) {
     return (
       <RequireLoginScreen
+        tab
         icon="cart-outline"
         title="Tu carrito"
         message="Para ver tu carrito, inicia sesión."

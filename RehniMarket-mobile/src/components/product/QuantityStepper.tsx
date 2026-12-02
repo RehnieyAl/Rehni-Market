@@ -1,6 +1,8 @@
+/** Selector de cantidad con límites (stock disponible), botones de 44 pt y cifra tabular. */
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
-import { colors, fontSize, fontWeight, radii } from "@/theme";
+import { colors, fontSize, fontWeight, radii, tabularNums } from "@/theme";
 
 interface Props {
   value: number;
@@ -16,15 +18,24 @@ export function QuantityStepper({ value, max, onChange, min = 1, disabled = fals
   const canIncrease = !disabled && value < effectiveMax;
 
   return (
-    <View style={[styles.stepper, disabled && styles.stepperDisabled]}>
+    <View
+      style={[styles.stepper, disabled && styles.stepperDisabled]}
+      accessibilityRole="adjustable"
+      accessibilityLabel="Cantidad"
+      accessibilityValue={{ min, max: effectiveMax, now: value }}
+      accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === "increment" && canIncrease) onChange(value + 1);
+        if (event.nativeEvent.actionName === "decrement" && canDecrease) onChange(value - 1);
+      }}
+    >
       <Pressable
         onPress={() => onChange(Math.max(min, value - 1))}
         disabled={!canDecrease}
         style={[styles.button, !canDecrease && styles.buttonDisabled]}
-        hitSlop={4}
         accessibilityLabel="Disminuir cantidad"
       >
-        <Text style={styles.buttonText}>−</Text>
+        <Ionicons name="remove" size={20} color={colors.textPrimary} />
       </Pressable>
 
       <Text style={styles.value}>{value}</Text>
@@ -33,10 +44,9 @@ export function QuantityStepper({ value, max, onChange, min = 1, disabled = fals
         onPress={() => onChange(Math.min(effectiveMax, value + 1))}
         disabled={!canIncrease}
         style={[styles.button, !canIncrease && styles.buttonDisabled]}
-        hitSlop={4}
         accessibilityLabel="Aumentar cantidad"
       >
-        <Text style={styles.buttonText}>+</Text>
+        <Ionicons name="add" size={20} color={colors.textPrimary} />
       </Pressable>
     </View>
   );
@@ -49,27 +59,23 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
   },
   stepperDisabled: {
-    opacity: 0.6,
+    opacity: 0.5,
   },
   button: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
   },
   buttonDisabled: {
-    opacity: 0.35,
-  },
-  buttonText: {
-    fontSize: fontSize.lg,
-    fontWeight: fontWeight.semibold,
-    color: colors.primary,
+    opacity: 0.3,
   },
   value: {
-    minWidth: 32,
+    ...tabularNums,
+    minWidth: 28,
     textAlign: "center",
     fontSize: fontSize.base,
     fontWeight: fontWeight.semibold,

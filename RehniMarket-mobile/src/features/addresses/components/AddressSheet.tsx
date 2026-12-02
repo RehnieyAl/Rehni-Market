@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+/** Hoja de dirección de entrega del checkout: elegir una guardada o crear una nueva. */
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -26,10 +27,12 @@ export function AddressSheet({
   onAdded,
 }: Props) {
   const [showForm, setShowForm] = useState(addresses.length === 0);
+  const [wasVisible, setWasVisible] = useState(visible);
 
-  useEffect(() => {
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
     if (visible) setShowForm(addresses.length === 0);
-  }, [visible, addresses.length]);
+  }
 
   return (
     <Sheet
@@ -59,18 +62,20 @@ export function AddressSheet({
                   onClose();
                 }}
                 style={[styles.option, active && styles.optionActive]}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: active }}
               >
                 <Ionicons
                   name={active ? "radio-button-on" : "radio-button-off"}
-                  size={18}
-                  color={active ? colors.primary : colors.textMuted}
+                  size={20}
+                  color={active ? colors.link : colors.textMuted}
                   style={styles.radio}
                 />
 
                 <View style={styles.optionBody}>
                   <Text style={styles.optionTitle}>
                     {address.label ?? "Dirección"}
-                    {address.isDefault ? "  ·  Predeterminada" : ""}
+                    {address.isDefault ? " (predeterminada)" : ""}
                   </Text>
                   <Text style={styles.optionText}>
                     {address.address}, {address.city}, {address.department}
@@ -81,8 +86,12 @@ export function AddressSheet({
             );
           })}
 
-          <Pressable onPress={() => setShowForm(true)} style={styles.addButton}>
-            <Ionicons name="add" size={18} color={colors.primary} />
+          <Pressable
+            onPress={() => setShowForm(true)}
+            style={styles.addButton}
+            accessibilityRole="button"
+          >
+            <Ionicons name="add" size={18} color={colors.link} />
             <Text style={styles.addText}>Agregar otra dirección</Text>
           </Pressable>
         </View>
@@ -105,7 +114,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   optionActive: {
-    borderColor: colors.primary,
+    borderColor: colors.link,
     backgroundColor: colors.primaryMuted,
   },
   radio: {
@@ -128,11 +137,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
-    paddingVertical: spacing.sm,
+    minHeight: 44,
   },
   addText: {
     fontSize: fontSize.sm,
     fontWeight: fontWeight.medium,
-    color: colors.primary,
+    color: colors.link,
   },
 });

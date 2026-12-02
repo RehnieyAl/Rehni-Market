@@ -1,3 +1,4 @@
+/** Contratos del catálogo público (FastAPI /public/products): tarjetas, filtros y detalle con variantes. */
 export interface PublicProductCard {
   id: string;
   name: string;
@@ -78,6 +79,11 @@ export interface PublicProductVariant {
   specifications: PublicProductSpecification[];
 }
 
+export interface PublicAttributePair {
+  attribute: string;
+  value: string;
+}
+
 export interface PublicRatingDistribution {
   five: number;
   four: number;
@@ -111,6 +117,7 @@ export interface PublicProductDetail {
   rating_distribution: PublicRatingDistribution;
   color: PublicProductColor | null;
   images: PublicProductImage[];
+  attributes: PublicAttributePair[];
   specifications: PublicProductSpecification[];
   variants: PublicProductVariant[];
 }

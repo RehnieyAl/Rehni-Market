@@ -1,13 +1,6 @@
+/** Historial de pedidos del comprador (lista): filtro por estado y carga incremental. */
 import { useCallback, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 
 import { getMyOrders } from "@/api/orderService";
@@ -17,12 +10,16 @@ import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { Skeleton } from "@/components/Skeleton";
-import { colors, fontSize, fontWeight, radii, spacing } from "@/theme";
-import type { Order, OrderStatus } from "@/types/order";
+import { ChoiceChips } from "@/components/ui/ChoiceChips";
+import { usePaginatedList } from "@/hooks/usePaginatedList";
+import { colors, spacing } from "@/theme";
+import type { OrderStatus } from "@/types/order";
 
 const PAGE_SIZE = 10;
 
-const FILTERS: { key: string; label: string; statuses: OrderStatus[] | null }[] = [
+type FilterKey = "all" | "pending" | "shipped" | "delivered" | "cancelled";
+
+const FILTERS: { key: FilterKey; label: string; statuses: OrderStatus[] | null }[] = [
   { key: "all", label: "Todos", statuses: null },
   { key: "pending", label: "Pendientes", statuses: ["pending", "paid", "processing"] },
   { key: "shipped", label: "Enviados", statuses: ["shipped"] },
@@ -33,58 +30,33 @@ const FILTERS: { key: string; label: string; statuses: OrderStatus[] | null }[] 
 export function OrdersScreen() {
   const router = useRouter();
 
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [filterKey, setFilterKey] = useState("all");
+  const [filterKey, setFilterKey] = useState<FilterKey>("all");
 
-  const firstLoad = useRef(true);
+  const fetchPage = useCallback((page: number) => getMyOrders(page, PAGE_SIZE), []);
+  const list = usePaginatedList(fetchPage, "pedidos");
+  const {
+    items: orders,
+    loading,
+    loadingMore,
+    refreshing,
+    failed,
+    hasMore,
+    loadMore,
+    refresh,
+    retry,
+  } = list;
 
-  const loadFirst = useCallback(async (mode: "initial" | "refresh") => {
-    if (mode === "initial") setLoading(true);
-    else setRefreshing(true);
-    setFailed(false);
-
-    try {
-      const response = await getMyOrders(1, PAGE_SIZE);
-      setOrders(response.items);
-      setPage(response.page);
-      setTotalPages(response.total_pages);
-    } catch (error) {
-      console.error("Error cargando pedidos:", error);
-      setFailed(true);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
+  // Al volver desde el detalle (p. ej. tras cancelar) el estado del pedido pudo cambiar.
+  const firstFocus = useRef(true);
   useFocusEffect(
     useCallback(() => {
-      loadFirst(firstLoad.current ? "initial" : "refresh");
-      firstLoad.current = false;
-    }, [loadFirst]),
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      refresh();
+    }, [refresh]),
   );
-
-  const loadMore = useCallback(async () => {
-    if (loading || loadingMore || refreshing || failed || page >= totalPages) return;
-
-    setLoadingMore(true);
-    try {
-      const response = await getMyOrders(page + 1, PAGE_SIZE);
-      setOrders((prev) => [...prev, ...response.items]);
-      setPage(response.page);
-      setTotalPages(response.total_pages);
-    } catch (error) {
-      console.error("Error cargando más pedidos:", error);
-    } finally {
-      setLoadingMore(false);
-    }
-  }, [loading, loadingMore, refreshing, failed, page, totalPages]);
 
   const activeFilter = FILTERS.find((f) => f.key === filterKey) ?? FILTERS[0];
   const filteredOrders = useMemo(() => {
@@ -94,11 +66,10 @@ export function OrdersScreen() {
 
   if (loading) {
     return (
-      <ScreenContainer>
-        <Text style={styles.title}>Mis pedidos</Text>
+      <ScreenContainer edges={[]}>
         <View style={styles.skeletons}>
-          {Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton key={index} height={110} radius="lg" />
+          {Array.from({ length: 5 }).map((_, index) => (
+            <Skeleton key={index} height={56} radius="sm" />
           ))}
         </View>
       </ScreenContainer>
@@ -107,11 +78,10 @@ export function OrdersScreen() {
 
   if (failed) {
     return (
-      <ScreenContainer>
-        <Text style={styles.title}>Mis pedidos</Text>
+      <ScreenContainer edges={[]}>
         <ErrorState
           message="No pudimos cargar tus pedidos."
-          onRetry={() => loadFirst("initial")}
+          onRetry={retry}
         />
       </ScreenContainer>
     );
@@ -119,11 +89,11 @@ export function OrdersScreen() {
 
   if (orders.length === 0) {
     return (
-      <ScreenContainer>
-        <Text style={styles.title}>Mis pedidos</Text>
+      <ScreenContainer edges={[]}>
         <EmptyState
           icon="bag-handle-outline"
-          message="Todavía no tienes pedidos. Cuando compres, podrás seguir su estado desde aquí."
+          title="Aún no tienes pedidos"
+          message="Cuando compres, podrás seguir aquí el estado de cada pedido."
           action={
             <Button label="Explorar productos" onPress={() => router.push("/(user)/products")} />
           }
@@ -133,29 +103,14 @@ export function OrdersScreen() {
   }
 
   return (
-    <ScreenContainer padded={false}>
-      <Text style={styles.title}>Mis pedidos</Text>
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
+    <ScreenContainer padded={false} edges={[]}>
+      <ChoiceChips
+        options={FILTERS.map((filter) => ({ value: filter.key, label: filter.label }))}
+        value={filterKey}
+        onChange={setFilterKey}
+        accessibilityLabel="Filtrar pedidos por estado"
         contentContainerStyle={styles.tabs}
-      >
-        {FILTERS.map((filter) => {
-          const active = filter.key === filterKey;
-          return (
-            <Pressable
-              key={filter.key}
-              onPress={() => setFilterKey(filter.key)}
-              style={[styles.tab, active && styles.tabActive]}
-            >
-              <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>
-                {filter.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      />
 
       <FlatList
         data={filteredOrders}
@@ -164,17 +119,29 @@ export function OrdersScreen() {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         refreshing={refreshing}
-        onRefresh={() => loadFirst("refresh")}
+        onRefresh={refresh}
         onEndReached={loadMore}
         onEndReachedThreshold={0.4}
         ListEmptyComponent={
           <EmptyState
             icon="bag-handle-outline"
-            message="No tienes pedidos en este estado."
+            message={
+              hasMore
+                ? "No hay pedidos en este estado entre los más recientes."
+                : "No tienes pedidos en este estado."
+            }
+            action={
+              <Button label="Ver todos" variant="outline" onPress={() => setFilterKey("all")} />
+            }
           />
         }
         ListFooterComponent={
-          loadingMore ? <ActivityIndicator style={styles.footer} color={colors.primary} /> : null
+          loadingMore ? (
+            <ActivityIndicator style={styles.footer} color={colors.textSecondary} />
+          ) : activeFilter.statuses && hasMore ? (
+            // GET /orders no filtra por estado: el filtro solo ve las páginas ya cargadas.
+            <Button label="Buscar en pedidos anteriores" variant="text" onPress={loadMore} />
+          ) : undefined
         }
       />
     </ScreenContainer>
@@ -182,47 +149,18 @@ export function OrdersScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.md,
-    fontSize: fontSize.xxl,
-    fontWeight: fontWeight.bold,
-    color: colors.textPrimary,
-  },
   skeletons: {
-    gap: spacing.md,
+    paddingTop: spacing.lg,
+    gap: spacing.lg,
   },
   tabs: {
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
-    gap: spacing.sm,
-  },
-  tab: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.full,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.background,
-  },
-  tabActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primary,
-  },
-  tabLabel: {
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
-    color: colors.textSecondary,
-  },
-  tabLabelActive: {
-    color: colors.textOnPrimary,
-    fontWeight: fontWeight.semibold,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.sm,
   },
   listContent: {
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xxl,
-    gap: spacing.md,
     flexGrow: 1,
   },
   footer: {

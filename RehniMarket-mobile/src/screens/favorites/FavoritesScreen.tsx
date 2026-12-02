@@ -1,3 +1,4 @@
+/** Pestaña Favoritos: grilla de productos guardados (misma tarjeta que los listados) con quitar desde el corazón. */
 import { useState } from "react";
 import { Alert, FlatList, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -7,15 +8,16 @@ import { FavoriteCard } from "@/features/favorites/components/FavoriteCard";
 import { ScreenContainer } from "@/components/layout/ScreenContainer";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
+import { ErrorState } from "@/components/ErrorState";
 import { Skeleton } from "@/components/Skeleton";
 import { getApiErrorMessage } from "@/api/apiError";
 import { useResponsive } from "@/hooks/useResponsive";
-import { colors, fontSize, fontWeight, spacing } from "@/theme";
+import { colors, fontSize, fontWeight, spacing, tabularNums } from "@/theme";
 
 export function FavoritesScreen() {
   const router = useRouter();
   const responsive = useResponsive();
-  const { favorites, loading, refresh, toggleFavorite } = useFavorites();
+  const { favorites, loading, failed, refresh, toggleFavorite } = useFavorites();
 
   const [refreshing, setRefreshing] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
@@ -42,15 +44,31 @@ export function FavoritesScreen() {
     }
   };
 
+  const title = (
+    <Text style={styles.title} accessibilityRole="header">
+      Favoritos
+      {favorites.length > 0 && <Text style={styles.count}>{`  ${favorites.length}`}</Text>}
+    </Text>
+  );
+
   if (loading && favorites.length === 0) {
     return (
-      <ScreenContainer>
-        <Text style={styles.title}>Favoritos</Text>
+      <ScreenContainer padded={false}>
+        {title}
         <View style={styles.skeletonGrid}>
-          {Array.from({ length: 6 }).map((_, index) => (
-            <Skeleton key={index} width={itemWidth} height={itemWidth * 1.4} radius="lg" />
+          {Array.from({ length: 4 }).map((_, index) => (
+            <Skeleton key={index} width={itemWidth} height={itemWidth * 1.45} radius="md" />
           ))}
         </View>
+      </ScreenContainer>
+    );
+  }
+
+  if (failed && favorites.length === 0) {
+    return (
+      <ScreenContainer>
+        {title}
+        <ErrorState message="No pudimos cargar tus favoritos." onRetry={handleRefresh} retrying={refreshing} />
       </ScreenContainer>
     );
   }
@@ -58,10 +76,11 @@ export function FavoritesScreen() {
   if (favorites.length === 0) {
     return (
       <ScreenContainer>
-        <Text style={styles.title}>Favoritos</Text>
+        {title}
         <EmptyState
           icon="heart-outline"
-          message="Aún no tienes favoritos. Guarda los productos que te interesan y vuelve a ellos cuando quieras."
+          title="Aún no tienes favoritos"
+          message="Toca el corazón de un producto para guardarlo aquí."
           action={
             <Button label="Explorar productos" onPress={() => router.push("/(user)/products")} />
           }
@@ -72,7 +91,7 @@ export function FavoritesScreen() {
 
   return (
     <ScreenContainer padded={false}>
-      <Text style={styles.title}>Favoritos</Text>
+      {title}
 
       <FlatList
         key={numColumns}
@@ -103,18 +122,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
     paddingBottom: spacing.lg,
-    fontSize: fontSize.xxl,
+    fontSize: fontSize.xl,
     fontWeight: fontWeight.bold,
     color: colors.textPrimary,
+  },
+  count: {
+    ...tabularNums,
+    fontWeight: fontWeight.regular,
+    color: colors.textMuted,
   },
   skeletonGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: spacing.md,
+    paddingHorizontal: spacing.lg,
   },
   listContent: {
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xxl,
-    gap: spacing.md,
+    gap: spacing.xl,
   },
 });

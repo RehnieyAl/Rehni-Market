@@ -1,3 +1,4 @@
+/** Hoja de recarga de RehniCoins: elige monto y abre WhatsApp con la solicitud. */
 import { useState } from "react";
 import { Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -133,7 +134,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   presetTextActive: {
-    color: colors.primary,
+    color: colors.link,
   },
   confirm: {
     marginTop: spacing.xs,

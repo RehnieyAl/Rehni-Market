@@ -1,38 +1,27 @@
+/** Precio de producto en cifras tabulares: final en blanco y, con descuento, el tachado y el porcentaje en color de oferta. */
 import { StyleSheet, Text, View } from "react-native";
 
 import { formatPrice } from "@/utils/formatPrice";
-import { colors, fontSize, fontWeight, radii, spacing } from "@/theme";
+import { colors, fontSize, fontWeight, lineHeight, spacing, tabularNums } from "@/theme";
 
 interface Props {
   price: string;
   finalPrice: string;
   discountEnabled: boolean;
   discountPercentage: number | null;
-  size?: "sm" | "md" | "lg" | "xl";
-  tone?: "brand" | "default";
-  showBadge?: boolean;
+  size?: "md" | "display";
+  showPercentage?: boolean;
 }
-
-const PRICE_SIZE: Record<NonNullable<Props["size"]>, number> = {
-  sm: fontSize.base,
-  md: fontSize.lg,
-  lg: fontSize.xxl,
-  xl: fontSize.xxxl,
-};
 
 export function PriceBlock({
   price,
   finalPrice,
   discountEnabled,
   discountPercentage,
-  size = "sm",
-  tone = "brand",
-  showBadge = true,
+  size = "md",
+  showPercentage = true,
 }: Props) {
-  const priceStyle = [
-    styles.price,
-    { fontSize: PRICE_SIZE[size], color: tone === "brand" ? colors.primary : colors.textPrimary },
-  ];
+  const priceStyle = [styles.price, size === "display" ? styles.display : styles.md];
 
   if (!discountEnabled) {
     return <Text style={priceStyle}>{formatPrice(price)}</Text>;
@@ -41,12 +30,11 @@ export function PriceBlock({
   return (
     <View style={styles.row}>
       <Text style={priceStyle}>{formatPrice(finalPrice)}</Text>
-      <Text style={styles.original}>{formatPrice(price)}</Text>
-
-      {showBadge && discountPercentage !== null && (
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>-{discountPercentage}%</Text>
-        </View>
+      <Text style={styles.original} accessibilityLabel={`Antes ${formatPrice(price)}`}>
+        {formatPrice(price)}
+      </Text>
+      {showPercentage && discountPercentage !== null && (
+        <Text style={styles.percentage}>-{discountPercentage}%</Text>
       )}
     </View>
   );
@@ -56,26 +44,31 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     flexWrap: "wrap",
-    alignItems: "center",
-    gap: spacing.sm,
+    alignItems: "baseline",
+    columnGap: spacing.sm,
   },
   price: {
+    ...tabularNums,
     fontWeight: fontWeight.bold,
+    color: colors.textPrimary,
+  },
+  md: {
+    fontSize: fontSize.base,
+    lineHeight: lineHeight.base,
+  },
+  display: {
+    fontSize: fontSize.display,
+    lineHeight: lineHeight.display,
   },
   original: {
-    fontSize: fontSize.sm,
+    ...tabularNums,
+    fontSize: fontSize.xs,
     color: colors.textMuted,
     textDecorationLine: "line-through",
   },
-  badge: {
-    backgroundColor: colors.primaryMuted,
-    borderRadius: radii.sm,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-  },
-  badgeText: {
+  percentage: {
     fontSize: fontSize.xs,
-    fontWeight: fontWeight.semibold,
-    color: colors.primary,
+    fontWeight: fontWeight.bold,
+    color: colors.offer,
   },
 });

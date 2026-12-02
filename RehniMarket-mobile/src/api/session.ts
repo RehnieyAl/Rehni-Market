@@ -1,10 +1,12 @@
+/** Sesión en SecureStore (tokens), aviso pendiente para el login y acción a reanudar tras iniciar sesión. */
 import * as SecureStore from "expo-secure-store";
 
-import type { Role } from "@/types/auth";
+import type { SessionEndReason } from "./sessionPolicy";
 
 const ACCESS_TOKEN_KEY = "accessToken";
 const REFRESH_TOKEN_KEY = "refreshToken";
-const ROLE_KEY = "role";
+// Versiones anteriores guardaban el rol en el dispositivo; el rol ahora sale solo de /auth/me.
+const LEGACY_ROLE_KEY = "role";
 
 export async function getAccessToken(): Promise<string | null> {
   return SecureStore.getItemAsync(ACCESS_TOKEN_KEY);
@@ -14,29 +16,14 @@ export async function getRefreshToken(): Promise<string | null> {
   return SecureStore.getItemAsync(REFRESH_TOKEN_KEY);
 }
 
-export async function getStoredRole(): Promise<Role | null> {
-  const role = await SecureStore.getItemAsync(ROLE_KEY);
-
-  if (role === "admin" || role === "company" || role === "user" || role === "owner") {
-    return role;
-  }
-
-  return null;
-}
-
-export async function saveSession(
-  accessToken: string,
-  refreshToken: string,
-  role: Role,
-): Promise<void> {
+export async function saveTokens(accessToken: string, refreshToken: string): Promise<void> {
   await Promise.all([
     SecureStore.setItemAsync(ACCESS_TOKEN_KEY, accessToken),
     SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken),
-    SecureStore.setItemAsync(ROLE_KEY, role),
   ]);
 }
 
-type SessionListener = () => void;
+type SessionListener = (reason: SessionEndReason) => void;
 const sessionClearedListeners = new Set<SessionListener>();
 
 export function onSessionCleared(listener: SessionListener): () => void {
@@ -44,14 +31,15 @@ export function onSessionCleared(listener: SessionListener): () => void {
   return () => sessionClearedListeners.delete(listener);
 }
 
-export async function clearSession(): Promise<void> {
-  await Promise.all([
+// allSettled: aunque falle el borrado de una clave, la app debe quedar sin sesión en memoria.
+export async function clearSession(reason: SessionEndReason = "logout"): Promise<void> {
+  await Promise.allSettled([
     SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY),
     SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY),
-    SecureStore.deleteItemAsync(ROLE_KEY),
+    SecureStore.deleteItemAsync(LEGACY_ROLE_KEY),
   ]);
 
-  sessionClearedListeners.forEach((listener) => listener());
+  sessionClearedListeners.forEach((listener) => listener(reason));
 }
 
 let pendingSessionMessage: string | null = null;
@@ -66,10 +54,12 @@ export function consumePendingSessionMessage(): string | null {
   return message;
 }
 
-export type PendingAction =
-  | { type: "ADD_TO_CART"; productId: string; variantId: string | null; quantity: number }
-  | { type: "ADD_TO_FAVORITES"; productId: string; variantId: string | null }
-  | { type: "CHECKOUT" };
+export type PendingAction = {
+  type: "ADD_TO_CART";
+  productId: string;
+  variantId: string | null;
+  quantity: number;
+};
 
 let pendingAction: PendingAction | null = null;
 

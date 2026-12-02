@@ -1,22 +1,26 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+/** Estado de error recuperable: qué falló y el botón Reintentar; nunca se confunde con "sin datos". */
+import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-import { colors, fontSize, fontWeight, radii, spacing } from "@/theme";
+import { Button } from "@/components/Button";
+import { colors, fontSize, lineHeight, spacing } from "@/theme";
 
 interface Props {
   message?: string;
   onRetry: () => void;
+  retrying?: boolean;
 }
 
-export function ErrorState({ message = "No se pudo cargar el contenido.", onRetry }: Props) {
+export function ErrorState({
+  message = "No se pudo cargar el contenido. Revisa tu conexión e intenta de nuevo.",
+  onRetry,
+  retrying = false,
+}: Props) {
   return (
-    <View style={styles.container}>
-      <Ionicons name="alert-circle-outline" size={22} color={colors.danger} />
+    <View style={styles.container} accessibilityLiveRegion="polite">
+      <Ionicons name="cloud-offline-outline" size={32} color={colors.textMuted} />
       <Text style={styles.text}>{message}</Text>
-
-      <Pressable onPress={onRetry} style={styles.button}>
-        <Text style={styles.buttonText}>Reintentar</Text>
-      </Pressable>
+      <Button label="Reintentar" variant="outline" onPress={onRetry} loading={retrying} style={styles.button} />
     </View>
   );
 }
@@ -26,27 +30,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.sm,
-    paddingVertical: spacing.xl,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    paddingVertical: spacing.xxl,
+    paddingHorizontal: spacing.xl,
   },
   text: {
     fontSize: fontSize.sm,
+    lineHeight: lineHeight.sm,
     color: colors.textSecondary,
     textAlign: "center",
+    maxWidth: 320,
   },
   button: {
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    borderColor: colors.primary,
-  },
-  buttonText: {
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.primary,
+    marginTop: spacing.sm,
+    minWidth: 160,
   },
 });

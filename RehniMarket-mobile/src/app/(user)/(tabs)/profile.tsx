@@ -8,6 +8,7 @@ export default function ProfileRoute() {
   if (!isUser) {
     return (
       <RequireLoginScreen
+        tab
         icon="person-outline"
         title="Tu cuenta"
         message="Inicia sesión para acceder a tu cuenta."

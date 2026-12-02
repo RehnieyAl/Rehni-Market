@@ -1,29 +1,52 @@
-import { Fragment, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+/** Pestaña Carrito: ítems agrupados por tienda con cantidad editable, recibo y barra fija con el total y "Continuar al pago". */
+import { Fragment, useCallback, useRef, useState } from "react";
+import { Alert, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 
 import { useCart } from "@/features/cart/hooks/useCart";
+import { hasStockIssues } from "@/features/cart/stockIssues";
+import { groupByStore, ordersNotice } from "@/features/cart/groupByStore";
 import { ScreenContainer } from "@/components/layout/ScreenContainer";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
+import { ErrorState } from "@/components/ErrorState";
 import { Skeleton } from "@/components/Skeleton";
+import { Receipt } from "@/components/ui/Receipt";
 import { getApiErrorMessage } from "@/api/apiError";
-import { useResponsive } from "@/hooks/useResponsive";
-import { colors, fontSize, fontWeight, radii, shadows, spacing } from "@/theme";
+import { formatPrice } from "@/utils/formatPrice";
+import {
+  colors,
+  fontSize,
+  fontWeight,
+  lineHeight,
+  radii,
+  spacing,
+  tabularNums,
+} from "@/theme";
 import type { CartItem } from "@/types/cart";
 
 import { CartItemRow } from "./components/CartItemRow";
-import { CartSummary } from "./components/CartSummary";
 
 export function CartScreen() {
   const router = useRouter();
-  const responsive = useResponsive();
-  const { cart, loading, pendingItemId, updateItem, removeItem, clear, refreshCart } = useCart();
+  const { cart, loading, failed, pendingItemId, updateItem, removeItem, clear, refreshCart } =
+    useCart();
 
   const [refreshing, setRefreshing] = useState(false);
 
-  const twoColumn = responsive.atLeast("lg");
+  // Precios y stock cambian mientras el carrito está guardado: se revalidan al volver a la pestaña.
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      refreshCart();
+    }, [refreshCart]),
+  );
+
   const busy = pendingItemId !== null;
 
   const handleRefresh = async () => {
@@ -46,7 +69,7 @@ export function CartScreen() {
   };
 
   const handleClear = () => {
-    Alert.alert("Vaciar carrito", "¿Eliminar todos los productos del carrito?", [
+    Alert.alert("Vaciar carrito", "Se quitarán todos los productos del carrito.", [
       { text: "Cancelar", style: "cancel" },
       {
         text: "Vaciar",
@@ -59,96 +82,129 @@ export function CartScreen() {
     ]);
   };
 
+  const items = cart?.items ?? [];
+
+  const title = (
+    <View style={styles.headerRow}>
+      <Text style={styles.title} accessibilityRole="header">
+        Carrito
+        {items.length > 0 && (
+          <Text style={styles.count}>{`  ${cart?.totalItems ?? 0}`}</Text>
+        )}
+      </Text>
+      {items.length > 0 && (
+        <Button label="Vaciar" variant="danger" onPress={handleClear} disabled={busy} />
+      )}
+    </View>
+  );
+
   if (loading && !cart) {
     return (
       <ScreenContainer>
-        <Text style={styles.title}>Carrito</Text>
+        {title}
         <View style={styles.skeletons}>
-          <Skeleton height={110} radius="lg" />
-          <Skeleton height={110} radius="lg" />
-          <Skeleton height={160} radius="lg" />
+          {Array.from({ length: 3 }).map((_, index) => (
+            <View key={index} style={styles.skeletonRow}>
+              <Skeleton width={80} height={80} radius="sm" />
+              <View style={styles.skeletonText}>
+                <Skeleton width="80%" height={14} />
+                <Skeleton width="40%" height={14} />
+                <Skeleton width={130} height={44} radius="md" />
+              </View>
+            </View>
+          ))}
         </View>
       </ScreenContainer>
     );
   }
 
-  const items = cart?.items ?? [];
+  if (failed && !cart) {
+    return (
+      <ScreenContainer>
+        {title}
+        <ErrorState message="No pudimos cargar tu carrito. Revisa tu conexión." onRetry={handleRefresh} retrying={refreshing} />
+      </ScreenContainer>
+    );
+  }
 
   if (items.length === 0) {
     return (
       <ScreenContainer>
-        <Text style={styles.title}>Carrito</Text>
+        {title}
         <EmptyState
           icon="cart-outline"
-          message="Tu carrito está vacío. Agrega productos y vuelve aquí para finalizar tu compra."
-          action={
-            <Button
-              label="Explorar productos"
-              onPress={() => router.push("/(user)/products")}
-            />
-          }
+          title="Tu carrito está vacío"
+          message="Agrega productos y vuelve aquí para pagar."
+          action={<Button label="Explorar productos" onPress={() => router.push("/(user)/products")} />}
         />
       </ScreenContainer>
     );
   }
 
-  const list = (
-    <View style={[styles.listColumn, twoColumn && styles.listColumnFlex]}>
-      <View style={styles.itemsCard}>
-        {items.map((item, index) => (
-          <Fragment key={item.id}>
-            {index > 0 && <View style={styles.divider} />}
-            <CartItemRow
-              item={item}
-              busy={busy}
-              onChangeQuantity={(next) => handleQuantity(item, next)}
-              onRemove={() => handleRemove(item)}
-            />
-          </Fragment>
-        ))}
-      </View>
-    </View>
-  );
+  const stockBlocked = hasStockIssues(items);
+  const stores = groupByStore(items);
+  const splitNotice = ordersNotice(stores.length);
+  const hasTax = Number(cart?.tax ?? 0) > 0;
 
-  const summary = (
-    <View style={twoColumn ? styles.summaryColumn : undefined}>
-      <CartSummary
-        subtotal={cart?.subtotal ?? "0"}
-        tax={cart?.tax ?? "0"}
-        total={cart?.total ?? "0"}
-        itemCount={cart?.totalItems ?? 0}
-        onCheckout={() => router.push("/(user)/checkout")}
-        checkoutDisabled={busy}
-      />
+  const footer = (
+    <View style={styles.footer}>
+      {stockBlocked && (
+        <Text style={styles.blocked}>Ajusta los productos marcados para continuar.</Text>
+      )}
+      <View style={styles.footerRow}>
+        <View>
+          <Text style={styles.footerLabel}>Total</Text>
+          <Text style={styles.footerTotal}>{formatPrice(cart?.total ?? "0")}</Text>
+        </View>
+        <Button
+          label="Continuar al pago"
+          onPress={() => router.push("/(user)/checkout")}
+          disabled={busy || stockBlocked}
+          style={styles.footerButton}
+        />
+      </View>
     </View>
   );
 
   return (
-    <ScreenContainer scroll onRefresh={handleRefresh} refreshing={refreshing}>
-      <View style={styles.headerRow}>
-        <Text style={styles.title}>Carrito</Text>
-        <Pressable
-          onPress={handleClear}
-          disabled={busy}
-          hitSlop={8}
-          style={busy && styles.clearDisabled}
-          accessibilityLabel="Vaciar carrito"
-        >
-          <Ionicons name="trash-outline" size={22} color={colors.danger} />
-        </Pressable>
-      </View>
+    <ScreenContainer scroll onRefresh={handleRefresh} refreshing={refreshing} footer={footer}>
+      {title}
 
-      {twoColumn ? (
-        <View style={styles.row}>
-          {list}
-          {summary}
+      {stores.map((store) => (
+        <View key={store.companyId} style={styles.store}>
+          <View style={styles.storeHeader}>
+            <Ionicons name="storefront-outline" size={20} color={colors.textSecondary} />
+            <Text style={styles.storeName} numberOfLines={1} accessibilityRole="header">
+              {store.companyName}
+            </Text>
+          </View>
+          {store.items.map((item, index) => (
+            <Fragment key={item.id}>
+              {index > 0 && <View style={styles.divider} />}
+              <CartItemRow
+                item={item}
+                busy={busy}
+                onChangeQuantity={(next) => handleQuantity(item, next)}
+                onRemove={() => handleRemove(item)}
+              />
+            </Fragment>
+          ))}
         </View>
-      ) : (
-        <View style={styles.stack}>
-          {list}
-          {summary}
-        </View>
-      )}
+      ))}
+
+      <View style={styles.receipt}>
+        <Receipt
+          lines={[
+            {
+              label: `Subtotal (${cart?.totalItems ?? 0} ${cart?.totalItems === 1 ? "producto" : "productos"})`,
+              value: formatPrice(cart?.subtotal ?? "0"),
+            },
+            { label: "IVA", value: hasTax ? formatPrice(cart?.tax ?? "0") : "No aplica" },
+          ]}
+        />
+        <Text style={styles.note}>Pagas con tu saldo RehniCoin en el siguiente paso.</Text>
+        {splitNotice && <Text style={styles.note}>{splitNotice}</Text>}
+      </View>
     </ScreenContainer>
   );
 }
@@ -158,50 +214,88 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingTop: spacing.md,
-    paddingBottom: spacing.lg,
+    minHeight: 56,
+    paddingTop: spacing.sm,
   },
   title: {
-    fontSize: fontSize.xxl,
+    fontSize: fontSize.xl,
+    lineHeight: lineHeight.xl,
     fontWeight: fontWeight.bold,
     color: colors.textPrimary,
   },
-  clearDisabled: {
-    opacity: 0.5,
+  count: {
+    ...tabularNums,
+    fontWeight: fontWeight.regular,
+    color: colors.textMuted,
   },
   skeletons: {
-    gap: spacing.md,
-  },
-  stack: {
     gap: spacing.lg,
-    paddingBottom: spacing.xxl,
+    paddingTop: spacing.md,
   },
-  row: {
+  skeletonRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.xl,
-    paddingBottom: spacing.xxl,
-  },
-  listColumn: {
     gap: spacing.md,
   },
-  listColumnFlex: {
+  skeletonText: {
     flex: 1,
+    gap: spacing.sm,
   },
-  summaryColumn: {
-    width: "100%",
-    maxWidth: 360,
+  store: {
+    marginTop: spacing.lg,
   },
-  itemsCard: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    backgroundColor: colors.surface,
-    paddingHorizontal: spacing.lg,
-    ...shadows.card,
+  storeHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingBottom: spacing.xs,
+  },
+  storeName: {
+    flex: 1,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
+    color: colors.textSecondary,
   },
   divider: {
-    height: 1,
+    height: StyleSheet.hairlineWidth,
     backgroundColor: colors.border,
+  },
+  receipt: {
+    marginTop: spacing.lg,
+    marginBottom: spacing.xl,
+    padding: spacing.lg,
+    gap: spacing.md,
+    borderRadius: radii.md,
+    backgroundColor: colors.surface,
+  },
+  note: {
+    fontSize: fontSize.xs,
+    color: colors.textMuted,
+  },
+  footer: {
+    gap: spacing.sm,
+  },
+  footerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.lg,
+  },
+  footerLabel: {
+    fontSize: fontSize.xs,
+    color: colors.textSecondary,
+  },
+  footerTotal: {
+    ...tabularNums,
+    fontSize: fontSize.xl,
+    lineHeight: lineHeight.xl,
+    fontWeight: fontWeight.bold,
+    color: colors.textPrimary,
+  },
+  footerButton: {
+    flex: 1,
+  },
+  blocked: {
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.semibold,
+    color: colors.offer,
   },
 });

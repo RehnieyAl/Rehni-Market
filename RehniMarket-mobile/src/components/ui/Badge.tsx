@@ -1,3 +1,4 @@
+/** Etiqueta compacta de estado (pedido, stock, movimiento) con tonos semánticos del tema. */
 import { StyleSheet, Text, View } from "react-native";
 
 import { colors, fontSize, fontWeight, radii, spacing } from "@/theme";
@@ -11,8 +12,8 @@ interface Props {
 }
 
 const TONES: Record<BadgeTone, { bg: string; fg: string }> = {
-  neutral: { bg: "#F3F4F6", fg: colors.textSecondary },
-  brand: { bg: colors.primaryMuted, fg: colors.primary },
+  neutral: { bg: colors.surfaceElevated, fg: colors.textSecondary },
+  brand: { bg: colors.primaryMuted, fg: colors.link },
   success: { bg: colors.successMuted, fg: colors.success },
   warning: { bg: colors.warningMuted, fg: colors.warning },
   danger: { bg: colors.dangerMuted, fg: colors.danger },

@@ -1,3 +1,4 @@
+/** Línea de tiempo del pedido: pasos alcanzados según el estado, o aviso de pedido cancelado. */
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -112,7 +113,7 @@ const styles = StyleSheet.create({
   },
   label: {
     marginTop: spacing.xs,
-    fontSize: 11,
+    fontSize: fontSize.xs,
     fontWeight: fontWeight.medium,
     textAlign: "center",
   },

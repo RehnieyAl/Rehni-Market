@@ -1,3 +1,4 @@
+/** Registro de comprador: datos básicos, aceptación de términos y paso a verificación de correo. */
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -15,10 +16,12 @@ import { Link, useRouter } from "expo-router";
 import { AuthHeader } from "@/features/auth/components/AuthHeader";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { getApiErrorMessage } from "@/api/apiError";
+import { BrandLogo } from "@/components/BrandLogo";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { FormError } from "@/components/FormError";
-import { colors, fontSize, fontWeight, radii, spacing } from "@/theme";
+import { UserTermsSheet } from "@/features/auth/components/UserTermsSheet";
+import { colors, fontSize, fontWeight, spacing } from "@/theme";
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -30,6 +33,7 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,6 +86,10 @@ export default function RegisterScreen() {
         >
           <AuthHeader />
 
+          <View style={styles.brand}>
+            <BrandLogo height={40} />
+          </View>
+
           <View style={styles.card}>
             <Text style={styles.title}>Crear cuenta</Text>
             <Text style={styles.subtitle}>Completa tus datos para registrarte</Text>
@@ -91,6 +99,8 @@ export default function RegisterScreen() {
 
               <TextField
                 label="Nombre completo"
+                autoComplete="name"
+                textContentType="name"
                 icon="person-outline"
                 placeholder="Tu nombre"
                 value={fullName}
@@ -100,6 +110,8 @@ export default function RegisterScreen() {
 
               <TextField
                 label="Correo electrónico"
+                autoComplete="email"
+                textContentType="emailAddress"
                 icon="mail-outline"
                 placeholder="ejemplo@correo.com"
                 value={email}
@@ -111,6 +123,8 @@ export default function RegisterScreen() {
 
               <TextField
                 label="Teléfono"
+                autoComplete="tel"
+                textContentType="telephoneNumber"
                 icon="call-outline"
                 placeholder="Tu número de teléfono"
                 value={tell}
@@ -120,6 +134,8 @@ export default function RegisterScreen() {
 
               <TextField
                 label="Contraseña"
+                autoComplete="new-password"
+                textContentType="newPassword"
                 icon="lock-closed-outline"
                 placeholder="Mínimo 8 caracteres"
                 value={password}
@@ -129,6 +145,8 @@ export default function RegisterScreen() {
 
               <TextField
                 label="Confirmar contraseña"
+                autoComplete="new-password"
+                textContentType="newPassword"
                 icon="lock-closed-outline"
                 placeholder="Repite tu contraseña"
                 value={confirmPassword}
@@ -136,20 +154,30 @@ export default function RegisterScreen() {
                 toggleable
               />
 
-              <Pressable
-                style={styles.termsRow}
-                onPress={() => setAcceptedTerms((prev) => !prev)}
-              >
-                <Ionicons
-                  name={acceptedTerms ? "checkbox" : "square-outline"}
-                  size={20}
-                  color={acceptedTerms ? colors.primary : colors.textMuted}
-                />
-
-                <Text style={styles.termsText}>
-                  Acepto los Términos y Condiciones y la Política de Privacidad
+              <View style={styles.termsRow}>
+                <Pressable
+                  style={styles.termsCheck}
+                  onPress={() => setAcceptedTerms((prev) => !prev)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: acceptedTerms }}
+                  accessibilityLabel="Acepto los términos y condiciones"
+                  hitSlop={8}
+                >
+                  <Ionicons
+                    name={acceptedTerms ? "checkbox" : "square-outline"}
+                    size={20}
+                    color={acceptedTerms ? colors.link : colors.textMuted}
+                  />
+                  <Text style={styles.termsText}>Acepto los </Text>
+                </Pressable>
+                <Text
+                  style={styles.termsLink}
+                  onPress={() => setTermsOpen(true)}
+                  accessibilityRole="link"
+                >
+                  términos y condiciones
                 </Text>
-              </Pressable>
+              </View>
 
               <Button
                 label="Registrarme"
@@ -168,6 +196,7 @@ export default function RegisterScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <UserTermsSheet visible={termsOpen} onClose={() => setTermsOpen(false)} />
     </SafeAreaView>
   );
 }
@@ -182,28 +211,24 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: "center",
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xl,
   },
+  brand: {
+    alignItems: "flex-start",
+    marginBottom: spacing.lg,
+  },
   card: {
-    marginTop: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    padding: spacing.lg,
     gap: spacing.xs,
   },
   title: {
-    fontSize: fontSize.xxl,
+    fontSize: fontSize.xl,
     fontWeight: fontWeight.bold,
     color: colors.textPrimary,
-    textAlign: "center",
   },
   subtitle: {
     fontSize: fontSize.sm,
     color: colors.textSecondary,
-    textAlign: "center",
   },
   form: {
     marginTop: spacing.md,
@@ -211,14 +236,23 @@ const styles = StyleSheet.create({
   },
   termsRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
+    flexWrap: "wrap",
+    minHeight: 44,
+  },
+  termsCheck: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: spacing.sm,
   },
   termsText: {
-    flex: 1,
     fontSize: fontSize.sm,
     color: colors.textSecondary,
-    lineHeight: 18,
+  },
+  termsLink: {
+    fontSize: fontSize.sm,
+    color: colors.link,
+    textDecorationLine: "underline",
   },
   footer: {
     marginTop: spacing.lg,
@@ -231,7 +265,7 @@ const styles = StyleSheet.create({
   },
   footerLink: {
     fontSize: fontSize.sm,
-    color: colors.primary,
+    color: colors.link,
     fontWeight: fontWeight.semibold,
   },
 });

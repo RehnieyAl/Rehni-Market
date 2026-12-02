@@ -1,3 +1,4 @@
+/** Hoja modal inferior en teléfono y diálogo centrado en tablet, con soporte de teclado. */
 import type { ReactNode } from "react";
 import {
   KeyboardAvoidingView,
@@ -93,7 +94,7 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
   },
   panel: {
-    backgroundColor: colors.background,
+    backgroundColor: colors.surface,
     maxHeight: "88%",
     ...shadows.pop,
   },
@@ -116,7 +117,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   title: {
-    fontSize: fontSize.lg,
+    fontSize: fontSize.base,
     fontWeight: fontWeight.bold,
     color: colors.textPrimary,
   },

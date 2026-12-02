@@ -1,4 +1,7 @@
+/** Servicios de autenticación y cuenta del comprador (FastAPI /auth). */
 import { api } from "./client";
+import { appendImage } from "@/utils/imageUpload";
+import type { PickedImage } from "@/utils/imageUpload";
 
 import type {
   ChangeEmailRequest,
@@ -68,5 +71,14 @@ export async function getProfile(): Promise<MeResponse> {
 
 export async function updateMe(data: UpdateMeRequest): Promise<MeResponse> {
   const res = await api.patch<MeResponse>("/auth/me", data);
+  return res.data;
+}
+
+export async function updateMePhoto(photo: PickedImage): Promise<MeResponse> {
+  const form = new FormData();
+  appendImage(form, "photo", photo);
+  const res = await api.patch<MeResponse>("/auth/me/photo", form, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
   return res.data;
 }

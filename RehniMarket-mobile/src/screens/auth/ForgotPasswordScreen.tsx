@@ -1,6 +1,9 @@
+/** Recuperación de contraseña: envía el código al correo y pasa a restablecer. */
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+import { AuthHeader } from "@/features/auth/components/AuthHeader";
 import { Ionicons } from "@expo/vector-icons";
 import { Link, useRouter } from "expo-router";
 
@@ -50,9 +53,11 @@ export default function ForgotPasswordScreen() {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
+          <AuthHeader />
+
           <View style={styles.card}>
             <View style={styles.iconCircle}>
-              <Ionicons name="mail-outline" size={28} color={colors.primary} />
+              <Ionicons name="mail-outline" size={28} color={colors.link} />
             </View>
 
             <Text style={styles.title}>Recuperar contraseña</Text>
@@ -66,6 +71,8 @@ export default function ForgotPasswordScreen() {
 
               <TextField
                 label="Correo electrónico"
+                autoComplete="email"
+                textContentType="emailAddress"
                 icon="mail-outline"
                 placeholder="ejemplo@correo.com"
                 value={email}
@@ -102,15 +109,11 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: "center",
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xl,
   },
   card: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    padding: spacing.lg,
+    gap: spacing.xs,
   },
   iconCircle: {
     alignSelf: "center",
@@ -123,7 +126,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   title: {
-    fontSize: fontSize.xxl,
+    fontSize: fontSize.xl,
     fontWeight: fontWeight.bold,
     color: colors.textPrimary,
     textAlign: "center",
@@ -143,7 +146,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
-    color: colors.primary,
+    color: colors.link,
     textAlign: "center",
   },
 });

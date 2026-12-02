@@ -1,3 +1,4 @@
+/** Campo de formulario con etiqueta, ícono, error y mostrar/ocultar contraseña. */
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { TextInputProps } from "react-native";
@@ -12,36 +13,72 @@ interface Props extends Omit<TextInputProps, "style"> {
   error?: string;
 }
 
-export function TextField({ label, icon, toggleable, error, secureTextEntry, ...inputProps }: Props) {
+export function TextField({
+  label,
+  icon,
+  toggleable,
+  error,
+  secureTextEntry,
+  onFocus,
+  onBlur,
+  ...inputProps
+}: Props) {
   const [visible, setVisible] = useState(false);
+  const [focused, setFocused] = useState(false);
   const isSecure = toggleable ? !visible : secureTextEntry;
 
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
 
-      <View style={[styles.inputWrapper, error && styles.inputWrapperError]}>
-        <Ionicons name={icon} size={18} color={colors.textMuted} style={styles.leadingIcon} />
+      <View
+        style={[
+          styles.inputWrapper,
+          focused && styles.inputWrapperFocused,
+          error && styles.inputWrapperError,
+        ]}
+      >
+        <Ionicons name={icon} size={20} color={colors.textMuted} style={styles.leadingIcon} />
 
         <TextInput
+          accessibilityLabel={label}
           {...inputProps}
           secureTextEntry={isSecure}
+          onFocus={(event) => {
+            setFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setFocused(false);
+            onBlur?.(event);
+          }}
+          selectionColor={colors.link}
+          keyboardAppearance="dark"
           placeholderTextColor={colors.textMuted}
           style={styles.input}
         />
 
         {toggleable && (
-          <Pressable onPress={() => setVisible((prev) => !prev)} hitSlop={8}>
+          <Pressable
+            onPress={() => setVisible((prev) => !prev)}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
+          >
             <Ionicons
               name={visible ? "eye-off-outline" : "eye-outline"}
-              size={18}
+              size={20}
               color={colors.textMuted}
             />
           </Pressable>
         )}
       </View>
 
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error && (
+        <Text style={styles.error} accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      )}
     </View>
   );
 }
@@ -52,8 +89,8 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.textPrimary,
+    fontWeight: fontWeight.medium,
+    color: colors.textSecondary,
   },
   inputWrapper: {
     flexDirection: "row",
@@ -62,8 +99,13 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
     paddingHorizontal: spacing.md,
     gap: spacing.sm,
+  },
+  // El vinotinto apenas contrasta con la superficie oscura: el foco usa el tono claro de marca.
+  inputWrapperFocused: {
+    borderColor: colors.link,
   },
   inputWrapperError: {
     borderColor: colors.danger,

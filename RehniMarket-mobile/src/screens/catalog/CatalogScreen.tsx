@@ -1,19 +1,30 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+/** Catálogo de productos: orden, filtros por categoría/precio/stock visibles como chips removibles y carga incremental. */
+import { useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { Stack } from "expo-router";
 
 import { getCatalogs } from "@/api/catalogService";
-import { getPublicProducts } from "@/api/productsService";
+import { getPublicProducts, toProductPage } from "@/api/productsService";
 import { ProductGrid } from "@/components/product/ProductGrid";
-import { ScreenHeader } from "@/components/ui/ScreenHeader";
-import { SortChips } from "./components/SortChips";
+import { Button } from "@/components/Button";
+import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { FiltersSheet, EMPTY_CATALOG_FILTERS } from "./components/FiltersSheet";
 import type { CatalogFilters } from "./components/FiltersSheet";
-import { useProductList } from "@/hooks/useProductList";
-import { colors, fontSize, fontWeight, spacing } from "@/theme";
-import type { PublicCatalog } from "@/types/catalog";
-import type { PublicProductsPaginated, PublicProductsSort } from "@/types/product";
+import { ActiveFilterChips } from "./components/ActiveFilterChips";
+import { activeFilters } from "./activeFilters";
+import { useApiResource } from "@/hooks/useApiResource";
+import { usePaginatedList } from "@/hooks/usePaginatedList";
+import { colors, fontSize, fontWeight, radii, spacing } from "@/theme";
+import type { PublicProductsSort } from "@/types/product";
+
+const SORT_OPTIONS: { value: PublicProductsSort; label: string }[] = [
+  { value: "relevance", label: "Relevancia" },
+  { value: "price_asc", label: "Menor precio" },
+  { value: "price_desc", label: "Mayor precio" },
+  { value: "discount", label: "Mayor descuento" },
+];
 
 interface Props {
   initialCatalogId?: string;
@@ -23,7 +34,8 @@ interface Props {
 const PAGE_SIZE = 24;
 
 export function CatalogScreen({ initialCatalogId, initialCatalogName }: Props) {
-  const [catalogs, setCatalogs] = useState<PublicCatalog[]>([]);
+  const { data: catalogData } = useApiResource(getCatalogs, "categorías del filtro");
+  const catalogs = catalogData ?? [];
   const [sort, setSort] = useState<PublicProductsSort>("relevance");
   const [filters, setFilters] = useState<CatalogFilters>({
     ...EMPTY_CATALOG_FILTERS,
@@ -31,14 +43,8 @@ export function CatalogScreen({ initialCatalogId, initialCatalogName }: Props) {
   });
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  useEffect(() => {
-    getCatalogs()
-      .then(setCatalogs)
-      .catch((error) => console.error("Error cargando categorías:", error));
-  }, []);
-
   const fetchPage = useCallback(
-    (page: number): Promise<PublicProductsPaginated> =>
+    (page: number) =>
       getPublicProducts({
         page,
         limit: PAGE_SIZE,
@@ -48,50 +54,68 @@ export function CatalogScreen({ initialCatalogId, initialCatalogName }: Props) {
         maxPrice: filters.maxPrice ? Number(filters.maxPrice) : undefined,
         discount: filters.discountOnly || undefined,
         inStock: filters.inStockOnly || undefined,
-      }),
+      }).then(toProductPage),
     [sort, filters],
   );
 
-  const list = useProductList(fetchPage);
-
-  const activeFilterCount = useMemo(() => {
-    let count = 0;
-    if (filters.catalogId) count += 1;
-    if (filters.minPrice || filters.maxPrice) count += 1;
-    if (filters.discountOnly) count += 1;
-    if (filters.inStockOnly) count += 1;
-    return count;
-  }, [filters]);
+  const list = usePaginatedList(fetchPage, "catálogo");
 
   const selectedCatalogName =
-    catalogs.find((catalog) => catalog.id === filters.catalogId)?.name ?? initialCatalogName;
+    catalogs.find((catalog) => catalog.id === filters.catalogId)?.name ??
+    (filters.catalogId === initialCatalogId ? initialCatalogName : undefined);
 
-  const title = selectedCatalogName ?? "Productos";
+  const chips = useMemo(
+    () => activeFilters(filters, selectedCatalogName),
+    [filters, selectedCatalogName],
+  );
+  const activeFilterCount = chips.length;
+
+  const title = selectedCatalogName ?? "Catálogo";
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <ScreenHeader
-        title={title}
-        right={
-          <Pressable
-            onPress={() => setSheetOpen(true)}
-            hitSlop={8}
-            style={styles.filterButton}
-            accessibilityLabel="Filtros"
-          >
-            <Ionicons name="options-outline" size={22} color={colors.textPrimary} />
-            {activeFilterCount > 0 && (
-              <View style={styles.filterBadge}>
-                <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
-              </View>
-            )}
-          </Pressable>
-        }
+    <SafeAreaView style={styles.safeArea} edges={["left", "right"]}>
+      <Stack.Screen
+        options={{
+          title,
+          headerRight: () => (
+            <Pressable
+              onPress={() => setSheetOpen(true)}
+              hitSlop={12}
+              style={styles.filterButton}
+              accessibilityRole="button"
+              accessibilityLabel={
+                activeFilterCount > 0 ? `Filtros, ${activeFilterCount} activos` : "Filtros"
+              }
+            >
+              <Ionicons name="options-outline" size={24} color={colors.textPrimary} />
+              {activeFilterCount > 0 && (
+                <View style={styles.filterBadge}>
+                  <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
+                </View>
+              )}
+            </Pressable>
+          ),
+        }}
       />
 
       <View style={styles.sortWrapper}>
-        <SortChips value={sort} onChange={setSort} />
+        <ChoiceChips
+          options={SORT_OPTIONS}
+          value={sort}
+          onChange={setSort}
+          accessibilityLabel="Ordenar por"
+        />
       </View>
+
+      {chips.length > 0 && (
+        <View style={styles.activeFilters}>
+          <ActiveFilterChips
+            filters={chips}
+            onRemove={(filter) => setFilters((current) => ({ ...current, ...filter.clear }))}
+            onClearAll={() => setFilters(EMPTY_CATALOG_FILTERS)}
+          />
+        </View>
+      )}
 
       {!list.loading && !list.failed && (
         <Text style={styles.count}>
@@ -100,12 +124,25 @@ export function CatalogScreen({ initialCatalogId, initialCatalogName }: Props) {
       )}
 
       <ProductGrid
-        products={list.products}
+        products={list.items}
         loading={list.loading}
         failed={list.failed}
         onRetry={list.retry}
-        emptyMessage="No hay productos que coincidan con tu búsqueda."
+        emptyMessage={
+          activeFilterCount > 0
+            ? "Ningún producto coincide con estos filtros."
+            : "Todavía no hay productos publicados aquí."
+        }
         emptyIcon="pricetags-outline"
+        emptyAction={
+          activeFilterCount > 0 ? (
+            <Button
+              label="Quitar filtros"
+              variant="outline"
+              onPress={() => setFilters(EMPTY_CATALOG_FILTERS)}
+            />
+          ) : undefined
+        }
         onEndReached={list.loadMore}
         loadingMore={list.loadingMore}
         refreshing={list.refreshing}
@@ -133,31 +170,35 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   filterButton: {
-    padding: 2,
+    padding: spacing.xs,
   },
   filterBadge: {
     position: "absolute",
-    top: -4,
-    right: -6,
-    minWidth: 16,
-    height: 16,
-    paddingHorizontal: 3,
-    borderRadius: 8,
+    top: 0,
+    right: -4,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: radii.full,
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   filterBadgeText: {
-    fontSize: 10,
+    fontSize: fontSize.xs,
     fontWeight: fontWeight.bold,
     color: colors.textOnPrimary,
   },
+  activeFilters: {
+    paddingTop: spacing.sm,
+  },
   sortWrapper: {
     paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xs,
   },
   count: {
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xs,
+    paddingVertical: spacing.sm,
     fontSize: fontSize.xs,
     color: colors.textMuted,
   },

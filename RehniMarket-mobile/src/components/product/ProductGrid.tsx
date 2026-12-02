@@ -1,15 +1,20 @@
-import type { ReactElement } from "react";
+/** Cuadrícula responsive de tarjetas de producto con estados de carga, vacío, error y paginación. */
+import type { ReactElement, ReactNode } from "react";
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-import { ProductCard } from "@/screens/home/components/ProductCard";
+import { ProductCard } from "@/components/product/ProductCard";
+import type { ProductCardKind } from "@/components/product/ProductCard";
 import { Skeleton } from "@/components/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { useResponsive } from "@/hooks/useResponsive";
 import { colors, spacing } from "@/theme";
 import type { PublicProductCard } from "@/types/product";
+
+// Sin contenedor alrededor de cada tarjeta, el aire entre filas es lo que separa los productos.
+const ROW_GAP = spacing.xl;
 
 interface ColumnOptions {
   min?: number;
@@ -24,6 +29,7 @@ interface Props {
   onRetry?: () => void;
   emptyMessage?: string;
   emptyIcon?: keyof typeof Ionicons.glyphMap;
+  emptyAction?: ReactNode;
   header?: ReactElement | null;
   onEndReached?: () => void;
   loadingMore?: boolean;
@@ -34,6 +40,7 @@ interface Props {
   paddingHorizontal?: number;
   paddingBottom?: number;
   style?: StyleProp<ViewStyle>;
+  cardKind?: ProductCardKind;
 }
 
 export function ProductGrid({
@@ -43,6 +50,7 @@ export function ProductGrid({
   onRetry,
   emptyMessage = "No hay productos para mostrar.",
   emptyIcon = "cube-outline",
+  emptyAction,
   header = null,
   onEndReached,
   loadingMore = false,
@@ -53,6 +61,7 @@ export function ProductGrid({
   paddingHorizontal,
   paddingBottom = spacing.xxl,
   style,
+  cardKind,
 }: Props) {
   const responsive = useResponsive();
   const { width, contentMaxWidth, gutter } = responsive;
@@ -80,17 +89,17 @@ export function ProductGrid({
           {header}
 
           {loading ? (
-            <View style={[styles.grid, { columnGap: gutter, rowGap: gutter }]}>
+            <View style={[styles.grid, { columnGap: gutter, rowGap: ROW_GAP }]}>
               {Array.from({ length: skeletonCount }).map((_, index) => (
                 <View key={index} style={{ width: itemWidth }}>
-                  <Skeleton height={itemWidth * 1.4} radius="md" />
+                  <Skeleton height={itemWidth * 1.55} radius="md" />
                 </View>
               ))}
             </View>
           ) : failed ? (
             <ErrorState message="No se pudieron cargar los productos." onRetry={onRetry ?? (() => {})} />
           ) : (
-            <EmptyState icon={emptyIcon} message={emptyMessage} />
+            <EmptyState icon={emptyIcon} message={emptyMessage} action={emptyAction} />
           )}
         </ScrollView>
       </View>
@@ -106,25 +115,28 @@ export function ProductGrid({
         numColumns={numColumns}
         renderItem={({ item }) => (
           <View style={{ width: itemWidth }}>
-            <ProductCard product={item} />
+            <ProductCard product={item} kind={cardKind} />
           </View>
         )}
-        ListHeaderComponent={header}
+        ListHeaderComponent={header ?? undefined}
         columnWrapperStyle={numColumns > 1 ? { gap: gutter } : undefined}
         contentContainerStyle={{
-          gap: gutter,
+          gap: ROW_GAP,
           paddingHorizontal: outer,
           paddingBottom,
         }}
         showsVerticalScrollIndicator={false}
         onEndReached={onEndReached}
         onEndReachedThreshold={0.4}
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        windowSize={7}
         refreshing={refreshing}
         onRefresh={onRefresh}
         ListFooterComponent={
           loadingMore ? (
-            <ActivityIndicator style={styles.footer} color={colors.primary} />
-          ) : null
+            <ActivityIndicator style={styles.footer} color={colors.textSecondary} />
+          ) : undefined
         }
       />
     </View>

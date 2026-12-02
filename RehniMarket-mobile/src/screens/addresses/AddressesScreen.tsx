@@ -1,15 +1,15 @@
+/** Gestión de direcciones de entrega: listar, crear, editar, eliminar y marcar predeterminada. */
 import { useCallback, useState } from "react";
 import type { ReactNode } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
 
 import {
   deleteAddress,
   getAddresses,
   setDefaultAddress,
 } from "@/api/addressService";
-import { getApiErrorMessage } from "@/api/apiError";
+import { getApiErrorMessage, logApiError } from "@/api/apiError";
 import { AddressForm } from "@/features/addresses/components/AddressForm";
 import { Sheet } from "@/components/ui/Sheet";
 import { ScreenContainer } from "@/components/layout/ScreenContainer";
@@ -18,7 +18,7 @@ import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { Skeleton } from "@/components/Skeleton";
-import { colors, fontSize, fontWeight, radii, shadows, spacing } from "@/theme";
+import { colors, fontSize, fontWeight, radii, spacing } from "@/theme";
 import type { Address } from "@/types/address";
 
 type SheetMode = { type: "create" } | { type: "edit"; address: Address } | null;
@@ -39,7 +39,7 @@ export function AddressesScreen() {
     try {
       setAddresses(await getAddresses());
     } catch (error) {
-      console.error("Error cargando direcciones:", error);
+      logApiError("direcciones", error);
       setFailed(true);
     } finally {
       setLoading(false);
@@ -98,11 +98,7 @@ export function AddressesScreen() {
   };
 
   const addButton = (
-    <Button
-      label="Agregar dirección"
-      onPress={() => setSheet({ type: "create" })}
-      style={styles.addButton}
-    />
+    <Button label="Agregar dirección" onPress={() => setSheet({ type: "create" })} />
   );
 
   let body: ReactNode;
@@ -111,7 +107,7 @@ export function AddressesScreen() {
     body = (
       <View style={styles.list}>
         {Array.from({ length: 3 }).map((_, index) => (
-          <Skeleton key={index} height={110} radius="lg" />
+          <Skeleton key={index} height={110} radius="md" />
         ))}
       </View>
     );
@@ -121,7 +117,8 @@ export function AddressesScreen() {
     body = (
       <EmptyState
         icon="location-outline"
-        message="Aún no has registrado direcciones. Agrega una para agilizar tus próximas compras."
+        title="Aún no tienes direcciones"
+        message="Agrega una para recibir tus compras."
         action={addButton}
       />
     );
@@ -146,24 +143,25 @@ export function AddressesScreen() {
 
               <View style={styles.cardActions}>
                 {!address.isDefault && (
-                  <Pressable
+                  <Button
+                    label="Predeterminar"
+                    variant="text"
                     onPress={() => handleSetDefault(address)}
                     disabled={busy}
-                    hitSlop={6}
-                  >
-                    <Text style={styles.actionLink}>Hacer predeterminada</Text>
-                  </Pressable>
+                  />
                 )}
-                <Pressable
+                <Button
+                  label="Editar"
+                  variant="text"
                   onPress={() => setSheet({ type: "edit", address })}
                   disabled={busy}
-                  hitSlop={6}
-                >
-                  <Text style={styles.actionLink}>Editar</Text>
-                </Pressable>
-                <Pressable onPress={() => handleDelete(address)} disabled={busy} hitSlop={6}>
-                  <Text style={styles.actionDanger}>Eliminar</Text>
-                </Pressable>
+                />
+                <Button
+                  label="Eliminar"
+                  variant="danger"
+                  onPress={() => handleDelete(address)}
+                  disabled={busy}
+                />
               </View>
             </View>
           );
@@ -178,14 +176,10 @@ export function AddressesScreen() {
     <>
       <ScreenContainer
         scroll
+        edges={[]}
         refreshing={refreshing}
         onRefresh={() => load("refresh")}
       >
-        <View style={styles.header}>
-          <Ionicons name="location-outline" size={20} color={colors.textMuted} />
-          <Text style={styles.title}>Direcciones</Text>
-        </View>
-
         {body}
       </ScreenContainer>
 
@@ -208,30 +202,18 @@ export function AddressesScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.lg,
-  },
-  title: {
-    fontSize: fontSize.xxl,
-    fontWeight: fontWeight.bold,
-    color: colors.textPrimary,
-  },
   list: {
     gap: spacing.md,
+    paddingTop: spacing.lg,
     paddingBottom: spacing.xxl,
   },
   card: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
+    borderRadius: radii.md,
     backgroundColor: colors.surface,
-    padding: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xs,
     gap: spacing.xs,
-    ...shadows.card,
   },
   cardHeader: {
     flexDirection: "row",
@@ -241,7 +223,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     flex: 1,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.base,
     fontWeight: fontWeight.semibold,
     color: colors.textPrimary,
   },
@@ -250,22 +232,8 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   cardActions: {
-    marginTop: spacing.sm,
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: spacing.lg,
-  },
-  actionLink: {
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
-    color: colors.primary,
-  },
-  actionDanger: {
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
-    color: colors.danger,
-  },
-  addButton: {
-    marginTop: spacing.xs,
+    marginLeft: -spacing.sm,
   },
 });

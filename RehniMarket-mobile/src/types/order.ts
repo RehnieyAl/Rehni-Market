@@ -1,3 +1,4 @@
+/** Contratos de pedidos del comprador (FastAPI /orders), con devoluciones por ítem. */
 export type OrderStatus =
   | "pending"
   | "paid"
@@ -34,6 +35,19 @@ export interface OrderShippingCarrier {
   trackingUrl: string;
 }
 
+export type ReturnStatus = "pending" | "approved" | "rejected";
+
+export interface OrderItemReturn {
+  id: string;
+  orderItemId: string;
+  status: ReturnStatus;
+  reason: string;
+  companyResponse: string | null;
+  refundAmount: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
 export interface OrdersPaginated {
   items: Order[];
   total: number;
@@ -62,4 +76,5 @@ export interface Order {
   buyerPhoto: string | null;
   buyerPhone: string | null;
   deliveryAddress: OrderAddress | null;
+  returns: OrderItemReturn[];
 }

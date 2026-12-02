@@ -1,3 +1,4 @@
+/** Contrato del contexto del carrito: estado sincronizado con /cart y operaciones por ítem. */
 import { createContext } from "react";
 
 import type { Cart } from "@/types/cart";
@@ -5,6 +6,8 @@ import type { Cart } from "@/types/cart";
 export interface CartContextValue {
   cart: Cart | null;
   loading: boolean;
+  // La última carga falló (sin red o error del servidor): no equivale a un carrito vacío.
+  failed: boolean;
   pendingItemId: string | null;
   totalItems: number;
 

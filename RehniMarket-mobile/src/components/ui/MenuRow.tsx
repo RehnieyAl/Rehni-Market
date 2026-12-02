@@ -1,61 +1,39 @@
+/** Fila de lista agrupada (Perfil): ícono sin fondo, etiqueta, valor opcional y chevron solo si abre otra pantalla. */
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-import { colors, fontSize, fontWeight, radii, spacing } from "@/theme";
+import { colors, fontSize, fontWeight, spacing, tabularNums } from "@/theme";
 
 interface Props {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   value?: string;
-  badge?: number;
   onPress: () => void;
   tone?: "default" | "danger";
   last?: boolean;
 }
 
-export function MenuRow({
-  icon,
-  label,
-  value,
-  badge,
-  onPress,
-  tone = "default",
-  last = false,
-}: Props) {
+export function MenuRow({ icon, label, value, onPress, tone = "default", last = false }: Props) {
   const danger = tone === "danger";
 
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.row,
-        !last && styles.rowBorder,
-        pressed && styles.rowPressed,
-      ]}
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+      accessibilityRole="button"
+      accessibilityLabel={value ? `${label}, ${value}` : label}
     >
-      <View style={[styles.iconWrap, danger && styles.iconWrapDanger]}>
-        <Ionicons
-          name={icon}
-          size={18}
-          color={danger ? colors.danger : colors.primary}
-        />
+      <Ionicons name={icon} size={22} color={danger ? colors.danger : colors.textSecondary} />
+
+      <View style={[styles.body, !last && styles.bodyBorder]}>
+        <Text style={[styles.label, danger && styles.labelDanger]} numberOfLines={1}>
+          {label}
+        </Text>
+
+        {value != null && <Text style={styles.value}>{value}</Text>}
+
+        {!danger && <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />}
       </View>
-
-      <Text style={[styles.label, danger && styles.labelDanger]} numberOfLines={1}>
-        {label}
-      </Text>
-
-      {value != null && <Text style={styles.value}>{value}</Text>}
-
-      {badge != null && badge > 0 && (
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{badge > 99 ? "99+" : badge}</Text>
-        </View>
-      )}
-
-      {!danger && (
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-      )}
     </Pressable>
   );
 }
@@ -65,53 +43,35 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    paddingVertical: spacing.md,
-  },
-  rowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    paddingLeft: spacing.lg,
   },
   rowPressed: {
-    opacity: 0.6,
+    backgroundColor: colors.surfaceElevated,
   },
-  iconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: radii.md,
-    backgroundColor: colors.primaryMuted,
+  body: {
+    flex: 1,
+    minHeight: 52,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    gap: spacing.sm,
+    paddingRight: spacing.lg,
   },
-  iconWrapDanger: {
-    backgroundColor: colors.dangerMuted,
+  bodyBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
   label: {
     flex: 1,
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
+    fontSize: fontSize.base,
     color: colors.textPrimary,
   },
   labelDanger: {
     color: colors.danger,
-    fontWeight: fontWeight.semibold,
+    fontWeight: fontWeight.medium,
   },
   value: {
+    ...tabularNums,
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.primary,
-  },
-  badge: {
-    minWidth: 20,
-    height: 20,
-    paddingHorizontal: 5,
-    borderRadius: radii.full,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  badgeText: {
-    fontSize: 11,
-    fontWeight: fontWeight.bold,
-    color: colors.textOnPrimary,
+    color: colors.textSecondary,
   },
 });

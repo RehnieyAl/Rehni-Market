@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View } from "react-native";
+/** Línea de IVA bajo el precio: valor del impuesto y total con IVA en cifras tabulares, o "IVA no aplica". */
+import { StyleSheet, Text } from "react-native";
 
 import { formatPrice } from "@/utils/formatPrice";
-import { colors, fontSize, fontWeight } from "@/theme";
+import { colors, fontSize, fontWeight, lineHeight, tabularNums } from "@/theme";
 
 interface Props {
   appliesTax: boolean;
@@ -12,38 +13,25 @@ interface Props {
 
 export function ProductTaxLine({ appliesTax, taxRate, taxAmount, priceWithTax }: Props) {
   if (!appliesTax) {
-    return (
-      <Text style={styles.line}>
-        IVA: <Text style={styles.value}>No aplica</Text>
-      </Text>
-    );
+    return <Text style={styles.line}>IVA no aplica</Text>;
   }
 
   const ratePercent = Math.round(Number(taxRate) * 100);
 
   return (
-    <View style={styles.group}>
-      <Text style={styles.line}>
-        IVA ({ratePercent}%): <Text style={styles.value}>{formatPrice(taxAmount)}</Text>
-      </Text>
-      <Text style={styles.line}>
-        Total con IVA: <Text style={styles.total}>{formatPrice(priceWithTax)}</Text>
-      </Text>
-    </View>
+    <Text style={styles.line}>
+      + IVA {ratePercent}% {formatPrice(taxAmount)} ·{" "}
+      <Text style={styles.total}>{formatPrice(priceWithTax)} con IVA</Text>
+    </Text>
   );
 }
 
 const styles = StyleSheet.create({
-  group: {
-    gap: 2,
-  },
   line: {
-    fontSize: fontSize.sm,
+    ...tabularNums,
+    fontSize: fontSize.xs,
+    lineHeight: lineHeight.xs,
     color: colors.textSecondary,
-  },
-  value: {
-    fontWeight: fontWeight.medium,
-    color: colors.textPrimary,
   },
   total: {
     fontWeight: fontWeight.semibold,

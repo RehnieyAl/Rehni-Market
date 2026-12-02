@@ -1,8 +1,7 @@
+/** Línea de disponibilidad del detalle: en stock con unidades, agotado o "elige las opciones". */
 import { StyleSheet, Text, View } from "react-native";
 
-import { Badge } from "@/components/ui/Badge";
-import type { BadgeTone } from "@/components/ui/Badge";
-import { colors, fontSize } from "@/theme";
+import { colors, fontSize, fontWeight, radii, spacing, tabularNums } from "@/theme";
 
 interface Props {
   requiresVariant: boolean;
@@ -23,41 +22,42 @@ export function StockStatus({ requiresVariant, hasChosenVariant, anyVariantInSto
         ? "available"
         : "outOfStock";
 
-  const config: Record<Status, { tone: BadgeTone; label: string; detail: string | null }> = {
+  const config: Record<Status, { color: string; label: string }> = {
     available: {
-      tone: "success",
-      label: "En stock",
-      detail: `${stock} ${stock === 1 ? "unidad disponible" : "unidades disponibles"}`,
+      color: colors.stock,
+      label: `${stock} ${stock === 1 ? "unidad disponible" : "unidades disponibles"}`,
     },
-    outOfStock: {
-      tone: "danger",
-      label: "Agotado",
-      detail: null,
-    },
-    chooseOptions: {
-      tone: "warning",
-      label: "Elige las opciones para ver el stock",
-      detail: null,
-    },
+    outOfStock: { color: colors.offer, label: "Agotado" },
+    chooseOptions: { color: colors.textMuted, label: "Elige las opciones para ver el stock" },
   };
 
   const current = config[status];
 
   return (
-    <View style={styles.container}>
-      <Badge tone={current.tone} label={current.label} dot />
-      {current.detail && <Text style={styles.detail}>{current.detail}</Text>}
+    <View style={styles.row} accessibilityLiveRegion="polite">
+      <View style={[styles.dot, { backgroundColor: current.color }]} />
+      <Text style={[styles.label, status !== "chooseOptions" && { color: current.color }]}>
+        {current.label}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    gap: 4,
-    alignItems: "flex-start",
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
   },
-  detail: {
-    fontSize: fontSize.xs,
-    color: colors.textMuted,
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: radii.full,
+  },
+  label: {
+    ...tabularNums,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.medium,
+    color: colors.textSecondary,
   },
 });

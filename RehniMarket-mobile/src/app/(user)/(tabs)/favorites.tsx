@@ -8,6 +8,7 @@ export default function FavoritesRoute() {
   if (!isUser) {
     return (
       <RequireLoginScreen
+        tab
         icon="heart-outline"
         title="Tus favoritos"
         message="Inicia sesión para guardar y ver tus productos favoritos."

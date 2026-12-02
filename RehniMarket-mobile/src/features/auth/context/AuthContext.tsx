@@ -1,3 +1,4 @@
+/** Contrato del contexto de sesión del comprador. */
 import { createContext } from "react";
 
 import type {
@@ -16,6 +17,9 @@ export interface AuthContextType {
 
   isUser: boolean;
 
+  /** Hay tokens guardados pero no se pudo verificar la sesión por falta de conexión. */
+  restoreFailed: boolean;
+
   login(data: LoginRequest): Promise<AuthUser>;
 
   register(data: RegisterUserRequest): Promise<RegisterUserResponse>;
@@ -23,6 +27,8 @@ export interface AuthContextType {
   logout(): Promise<void>;
 
   refreshSession(): Promise<void>;
+
+  retryRestore(): Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);

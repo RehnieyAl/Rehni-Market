@@ -1,3 +1,4 @@
+/** Galería del detalle sobre la placa iluminada: imagen principal deslizable y miniaturas también en placa. */
 import { useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
@@ -39,7 +40,7 @@ export function ProductGallery({ images, productName, width }: Props) {
   if (orderedImages.length === 0) {
     return (
       <View style={[styles.frame, styles.emptyFrame, { width: size }]}>
-        <Ionicons name="image-outline" size={40} color={colors.textMuted} />
+        <Ionicons name="image-outline" size={40} color={colors.plateIcon} />
         <Text style={styles.emptyText}>Sin imagen</Text>
       </View>
     );
@@ -82,9 +83,11 @@ export function ProductGallery({ images, productName, width }: Props) {
               key={image.id}
               onPress={() => goTo(thumbIndex)}
               style={[styles.thumb, thumbIndex === index && styles.thumbActive]}
-              accessibilityLabel={`Ver imagen ${thumbIndex + 1}`}
+              accessibilityRole="button"
+              accessibilityState={{ selected: thumbIndex === index }}
+              accessibilityLabel={`Ver imagen ${thumbIndex + 1} de ${orderedImages.length}`}
             >
-              <Image source={{ uri: image.url }} style={styles.image} contentFit="cover" />
+              <Image source={{ uri: image.url }} style={styles.image} contentFit="contain" />
             </Pressable>
           ))}
 
@@ -92,6 +95,7 @@ export function ProductGallery({ images, productName, width }: Props) {
             <Pressable
               onPress={() => goTo(MAX_THUMBS - 1)}
               style={[styles.thumb, styles.thumbMore]}
+              accessibilityRole="button"
               accessibilityLabel={`Ver las otras ${overflowCount} imágenes`}
             >
               <Text style={styles.thumbMoreText}>+{overflowCount}</Text>
@@ -105,13 +109,11 @@ export function ProductGallery({ images, productName, width }: Props) {
 
 const styles = StyleSheet.create({
   frame: {
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
+    borderRadius: radii.md,
+    backgroundColor: colors.plate,
     alignItems: "center",
     justifyContent: "center",
-    padding: spacing.lg,
+    padding: spacing.xl,
   },
   emptyFrame: {
     height: 200,
@@ -119,7 +121,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: fontSize.sm,
-    color: colors.textMuted,
+    color: colors.plateIcon,
   },
   image: {
     width: "100%",
@@ -133,24 +135,24 @@ const styles = StyleSheet.create({
   thumb: {
     width: THUMB_SIZE,
     height: THUMB_SIZE,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
+    borderRadius: radii.sm,
+    borderWidth: 2,
+    borderColor: colors.background,
+    backgroundColor: colors.plate,
+    padding: spacing.xs,
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
   },
   thumbActive: {
-    borderColor: colors.primary,
-    borderWidth: 2,
+    borderColor: colors.link,
   },
   thumbMore: {
-    backgroundColor: colors.primaryMuted,
+    backgroundColor: colors.surface,
   },
   thumbMoreText: {
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
-    color: colors.primary,
+    color: colors.textPrimary,
   },
 });

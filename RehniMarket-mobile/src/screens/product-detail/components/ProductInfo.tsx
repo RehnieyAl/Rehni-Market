@@ -1,8 +1,9 @@
+/** Encabezado del detalle: categoría, nombre, calificación y el precio como único elemento display. */
 import { StyleSheet, Text, View } from "react-native";
 
 import { PriceBlock } from "@/components/product/PriceBlock";
 import { Rating } from "@/components/ui/Rating";
-import { colors, fontSize, fontWeight, spacing } from "@/theme";
+import { colors, fontSize, fontWeight, lineHeight, spacing } from "@/theme";
 
 interface Props {
   catalogName: string;
@@ -28,7 +29,9 @@ export function ProductInfo({
   return (
     <View style={styles.container}>
       <Text style={styles.eyebrow}>{catalogName}</Text>
-      <Text style={styles.name}>{name}</Text>
+      <Text style={styles.name} accessibilityRole="header">
+        {name}
+      </Text>
 
       <Rating value={averageRating} count={reviewCount} size="md" />
 
@@ -38,8 +41,7 @@ export function ProductInfo({
           finalPrice={finalPrice}
           discountEnabled={discountEnabled}
           discountPercentage={discountPercentage}
-          size="xl"
-          tone="brand"
+          size="display"
         />
       </View>
     </View>
@@ -48,21 +50,22 @@ export function ProductInfo({
 
 const styles = StyleSheet.create({
   container: {
-    gap: 4,
+    gap: spacing.xs,
   },
   eyebrow: {
     fontSize: fontSize.xs,
     fontWeight: fontWeight.semibold,
-    color: colors.primary,
+    color: colors.textMuted,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
   name: {
-    fontSize: fontSize.xxl,
+    fontSize: fontSize.xl,
+    lineHeight: lineHeight.xl,
     fontWeight: fontWeight.bold,
     color: colors.textPrimary,
   },
   price: {
-    marginTop: spacing.xs,
+    marginTop: spacing.sm,
   },
 });

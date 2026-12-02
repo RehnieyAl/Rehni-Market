@@ -1,3 +1,4 @@
+/** Contratos de favoritos del comprador (FastAPI /favorites). */
 export interface FavoriteProduct {
   id: string;
   name: string;
@@ -13,8 +14,4 @@ export interface Favorite {
   id: string;
   createdAt: string;
   product: FavoriteProduct;
-}
-
-export interface AddFavoriteRequest {
-  productId: string;
 }

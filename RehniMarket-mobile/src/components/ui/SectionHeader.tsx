@@ -1,3 +1,4 @@
+/** Encabezado de sección con acción opcional "Ver todos". */
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -15,9 +16,15 @@ export function SectionHeader({ title, actionLabel, onPressAction }: Props) {
       <Text style={styles.title}>{title}</Text>
 
       {actionLabel && onPressAction && (
-        <Pressable style={styles.action} onPress={onPressAction} hitSlop={8}>
+        <Pressable
+          style={styles.action}
+          onPress={onPressAction}
+          hitSlop={12}
+          accessibilityRole="link"
+          accessibilityLabel={`${actionLabel}: ${title}`}
+        >
           <Text style={styles.actionText}>{actionLabel}</Text>
-          <Ionicons name="chevron-forward" size={14} color={colors.primary} />
+          <Ionicons name="chevron-forward" size={14} color={colors.link} />
         </Pressable>
       )}
     </View>
@@ -33,7 +40,7 @@ const styles = StyleSheet.create({
   },
   title: {
     flexShrink: 1,
-    fontSize: fontSize.lg,
+    fontSize: fontSize.xl,
     fontWeight: fontWeight.bold,
     color: colors.textPrimary,
   },
@@ -45,6 +52,6 @@ const styles = StyleSheet.create({
   actionText: {
     fontSize: fontSize.sm,
     fontWeight: fontWeight.medium,
-    color: colors.primary,
+    color: colors.link,
   },
 });

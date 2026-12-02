@@ -1,3 +1,4 @@
+/** Códigos de error de la API (espejo de app/core/ErrorCodes.py del backend). */
 export class ErrorCode {
   static readonly INVALID_CREDENTIALS = "INVALID_CREDENTIALS";
   static readonly INVALID_TOKEN = "INVALID_TOKEN";
@@ -69,6 +70,10 @@ export class ErrorCode {
 
   static readonly ORDER_NOT_FOUND = "ORDER_NOT_FOUND";
   static readonly INVALID_ORDER_STATUS_TRANSITION = "INVALID_ORDER_STATUS_TRANSITION";
+
+  static readonly RETURN_NOT_FOUND = "RETURN_NOT_FOUND";
+  static readonly RETURN_NOT_ELIGIBLE = "RETURN_NOT_ELIGIBLE";
+  static readonly RETURN_ALREADY_REQUESTED = "RETURN_ALREADY_REQUESTED";
 
   static readonly FAVORITE_ALREADY_EXISTS = "FAVORITE_ALREADY_EXISTS";
   static readonly FAVORITE_NOT_FOUND = "FAVORITE_NOT_FOUND";

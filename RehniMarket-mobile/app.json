@@ -1,12 +1,47 @@
 {
-  "name": "RehniMarket",
-  "slug": "RehniMarket",
-  "orientation": "default",
-  "ios": {
-    "supportsTablet": true
-  },
-  "plugins": [
-    "expo-secure-store",
-    "expo-font"
-  ]
+  "expo": {
+    "name": "RehniMarket",
+    "slug": "RehniMarket",
+    "scheme": "rehnimarket",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0F1115",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#0F1115"
+      }
+    },
+    "web": {
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-system-ui",
+      "expo-secure-store",
+      "expo-font",
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#0F1115"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "RehniMarket usa tus fotos para tu foto de perfil y para adjuntar evidencias en una denuncia.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
+    ]
+  }
 }

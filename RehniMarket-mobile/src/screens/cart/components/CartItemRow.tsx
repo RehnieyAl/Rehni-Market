@@ -1,11 +1,13 @@
+/** Ítem del carrito: miniatura en placa, variante, precio unitario, aviso de stock, cantidad, subtotal y eliminar. */
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 
 import { PriceBlock } from "@/components/product/PriceBlock";
+import { ProductPlate } from "@/components/product/ProductPlate";
 import { QuantityStepper } from "@/components/product/QuantityStepper";
 import { formatPrice } from "@/utils/formatPrice";
-import { colors, fontSize, fontWeight, radii, spacing } from "@/theme";
+import { colors, fontSize, fontWeight, lineHeight, spacing, tabularNums } from "@/theme";
+import { stockIssueOf } from "@/features/cart/stockIssues";
 import type { CartItem } from "@/types/cart";
 
 interface Props {
@@ -24,25 +26,16 @@ function variantLabel(item: CartItem): string | null {
 
 export function CartItemRow({ item, busy, onChangeQuantity, onRemove }: Props) {
   const label = variantLabel(item);
-  const outOfStock = item.availableStock <= 0;
+  const issue = stockIssueOf(item);
   const hasDiscount = item.discountPercentage != null && item.discountPercentage > 0;
 
   return (
     <View style={styles.row}>
-      {item.image ? (
-        <Image source={{ uri: item.image }} style={styles.image} contentFit="contain" />
-      ) : (
-        <View style={[styles.image, styles.imagePlaceholder]}>
-          <Ionicons name="image-outline" size={22} color={colors.textMuted} />
-        </View>
-      )}
+      <ProductPlate uri={item.image} size="thumb" recyclingKey={item.id} style={styles.thumb} />
 
       <View style={styles.info}>
         <View style={styles.topRow}>
           <View style={styles.titles}>
-            <Text style={styles.company} numberOfLines={1}>
-              {item.companyName}
-            </Text>
             <Text style={styles.name} numberOfLines={2}>
               {item.name}
             </Text>
@@ -51,11 +44,11 @@ export function CartItemRow({ item, busy, onChangeQuantity, onRemove }: Props) {
           <Pressable
             onPress={onRemove}
             disabled={busy}
-            hitSlop={8}
             style={styles.removeButton}
-            accessibilityLabel={`Eliminar ${item.name}`}
+            accessibilityRole="button"
+            accessibilityLabel={`Quitar ${item.name} del carrito`}
           >
-            <Ionicons name="close" size={20} color={colors.textMuted} />
+            <Ionicons name="trash-outline" size={20} color={colors.textMuted} />
           </Pressable>
         </View>
 
@@ -70,11 +63,16 @@ export function CartItemRow({ item, busy, onChangeQuantity, onRemove }: Props) {
           finalPrice={item.unitPrice}
           discountEnabled={hasDiscount}
           discountPercentage={item.discountPercentage}
-          size="sm"
         />
 
-        {outOfStock && (
-          <Text style={styles.outOfStock}>Este producto ya no tiene stock disponible.</Text>
+        {issue === "out_of_stock" && (
+          <Text style={styles.outOfStock}>Agotado. Elimínalo para continuar con la compra.</Text>
+        )}
+        {issue === "exceeds_stock" && (
+          <Text style={styles.outOfStock}>
+            Solo {item.availableStock === 1 ? "queda 1 unidad" : `quedan ${item.availableStock} unidades`}.
+            Reduce la cantidad para continuar.
+          </Text>
         )}
 
         <View style={styles.controls}>
@@ -96,17 +94,10 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     gap: spacing.md,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.lg,
   },
-  image: {
-    width: 76,
-    height: 76,
-    borderRadius: radii.md,
-    backgroundColor: colors.background,
-  },
-  imagePlaceholder: {
-    alignItems: "center",
-    justifyContent: "center",
+  thumb: {
+    width: 80,
   },
   info: {
     flex: 1,
@@ -120,17 +111,19 @@ const styles = StyleSheet.create({
   titles: {
     flex: 1,
   },
-  company: {
-    fontSize: fontSize.xs,
-    color: colors.textMuted,
-  },
   name: {
     fontSize: fontSize.sm,
+    lineHeight: lineHeight.sm,
     fontWeight: fontWeight.semibold,
     color: colors.textPrimary,
   },
   removeButton: {
-    padding: 2,
+    width: 44,
+    height: 44,
+    marginTop: -spacing.md,
+    marginRight: -spacing.md,
+    alignItems: "center",
+    justifyContent: "center",
   },
   variant: {
     fontSize: fontSize.sm,
@@ -139,7 +132,7 @@ const styles = StyleSheet.create({
   outOfStock: {
     fontSize: fontSize.xs,
     fontWeight: fontWeight.semibold,
-    color: colors.danger,
+    color: colors.offer,
   },
   controls: {
     marginTop: spacing.xs,
@@ -150,7 +143,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   subtotal: {
-    fontSize: fontSize.sm,
+    ...tabularNums,
+    fontSize: fontSize.base,
     fontWeight: fontWeight.bold,
     color: colors.textPrimary,
   },

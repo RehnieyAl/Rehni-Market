@@ -1,3 +1,4 @@
+/** Inicio de sesión del comprador: rechaza cuentas no `user` y, al entrar, vuelve a la pantalla de origen. */
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -10,20 +11,24 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
 
+import { AuthHeader } from "@/features/auth/components/AuthHeader";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { ROLE_REJECTED_MESSAGE } from "@/features/auth/constants";
-import { getApiErrorDetail } from "@/api/apiError";
-import { consumePendingSessionMessage, peekPendingAction } from "@/api/session";
+import { useLeaveAuth } from "@/features/auth/hooks/useLeaveAuth";
+import { RoleNotAllowedError } from "@/features/auth/loginAsBuyer";
+import { getApiErrorDetail, getApiErrorMessage } from "@/api/apiError";
+import { consumePendingSessionMessage } from "@/api/session";
+import { BrandLogo } from "@/components/BrandLogo";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { FormError } from "@/components/FormError";
 import { ErrorCode } from "@/types/ErrorCode";
-import { colors, fontSize, fontWeight, radii, spacing } from "@/theme";
+import { colors, fontSize, fontWeight, spacing } from "@/theme";
 
 export default function LoginScreen() {
   const router = useRouter();
   const { email: prefilledEmail } = useLocalSearchParams<{ email?: string }>();
-  const { login, logout } = useAuth();
+  const { login } = useAuth();
+  const leaveAuth = useLeaveAuth();
 
   const [email, setEmail] = useState(prefilledEmail ?? "");
   const [password, setPassword] = useState("");
@@ -35,22 +40,9 @@ export default function LoginScreen() {
     setLoading(true);
 
     try {
-      const profile = await login({ email, password });
-
-      if (profile.role !== "user") {
-        await logout();
-        setError(ROLE_REJECTED_MESSAGE);
-        return;
-      }
-
-      const pending = peekPendingAction();
-
-      if (pending?.type === "ADD_TO_CART") {
-        router.replace({ pathname: "/(user)/product/[id]", params: { id: pending.productId } });
-        return;
-      }
-
-      router.replace("/(user)");
+      await login({ email, password });
+      // La acción pendiente (agregar al carrito) la reanuda la raíz al detectar la sesión.
+      leaveAuth();
     } catch (err) {
       const detail = getApiErrorDetail(err);
 
@@ -67,7 +59,11 @@ export default function LoginScreen() {
         return;
       }
 
-      setError(detail?.message ?? "No se pudo iniciar sesión.");
+      setError(
+        err instanceof RoleNotAllowedError
+          ? err.message
+          : getApiErrorMessage(err, "No se pudo iniciar sesión."),
+      );
     } finally {
       setLoading(false);
     }
@@ -83,6 +79,12 @@ export default function LoginScreen() {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
+          <AuthHeader />
+
+          <View style={styles.brand}>
+            <BrandLogo height={44} />
+          </View>
+
           <View style={styles.card}>
             <Text style={styles.title}>Iniciar sesión</Text>
             <Text style={styles.subtitle}>Ingresa tus datos para continuar</Text>
@@ -92,6 +94,8 @@ export default function LoginScreen() {
 
               <TextField
                 label="Correo electrónico"
+                autoComplete="email"
+                textContentType="emailAddress"
                 icon="mail-outline"
                 placeholder="ejemplo@correo.com"
                 value={email}
@@ -103,6 +107,8 @@ export default function LoginScreen() {
 
               <TextField
                 label="Contraseña"
+                autoComplete="current-password"
+                textContentType="password"
                 icon="lock-closed-outline"
                 placeholder="••••••••"
                 value={password}
@@ -140,27 +146,24 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: "center",
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xl,
   },
+  brand: {
+    alignItems: "flex-start",
+    marginBottom: spacing.xl,
+  },
   card: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    padding: spacing.lg,
     gap: spacing.xs,
   },
   title: {
-    fontSize: fontSize.xxl,
+    fontSize: fontSize.xl,
     fontWeight: fontWeight.bold,
     color: colors.textPrimary,
-    textAlign: "center",
   },
   subtitle: {
     fontSize: fontSize.sm,
     color: colors.textSecondary,
-    textAlign: "center",
   },
   form: {
     marginTop: spacing.md,
@@ -169,7 +172,7 @@ const styles = StyleSheet.create({
   forgotLink: {
     alignSelf: "flex-end",
     fontSize: fontSize.sm,
-    color: colors.primary,
+    color: colors.link,
     fontWeight: fontWeight.medium,
   },
   footer: {
@@ -183,7 +186,7 @@ const styles = StyleSheet.create({
   },
   footerLink: {
     fontSize: fontSize.sm,
-    color: colors.primary,
+    color: colors.link,
     fontWeight: fontWeight.semibold,
   },
 });

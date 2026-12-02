@@ -1,8 +1,11 @@
+/** Estado global de favoritos del comprador: lista, ids marcados y alternado optimista. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { addFavorite, getFavorites, removeFavorite } from "@/api/favoriteService";
+import { logApiError } from "@/api/apiError";
+import { onSessionCleared } from "@/api/session";
 import type { Favorite } from "@/types/favorite";
 
 import { FavoritesContext } from "./FavoritesContext";
@@ -16,7 +19,8 @@ export function FavoritesProvider({ children }: Props) {
 
   const [favorites, setFavorites] = useState<Favorite[]>([]);
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   const togglingRef = useRef<Set<string>>(new Set());
 
@@ -32,24 +36,49 @@ export function FavoritesProvider({ children }: Props) {
       const data = await getFavorites();
       setFavorites(data);
       setFavoriteIds(new Set(data.map((favorite) => favorite.product.id)));
+      setFailed(false);
     } catch (error) {
-      console.error("Error cargando favoritos:", error);
+      logApiError("favoritos", error);
+      setFailed(true);
     } finally {
       setLoading(false);
     }
   }, [isUser]);
 
   useEffect(() => {
-    if (authLoading) return;
+    if (authLoading || !isUser) return;
 
-    if (!isUser) {
-      setFavorites([]);
-      setFavoriteIds(new Set());
-      return;
-    }
+    let cancelled = false;
 
-    refresh();
-  }, [authLoading, isUser, refresh]);
+    getFavorites()
+      .then((data) => {
+        if (cancelled) return;
+        setFavorites(data);
+        setFavoriteIds(new Set(data.map((favorite) => favorite.product.id)));
+        setFailed(false);
+      })
+      .catch((error) => {
+        logApiError("favoritos", error);
+        if (!cancelled) setFailed(true);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, isUser]);
+
+  useEffect(
+    () =>
+      onSessionCleared(() => {
+        setFavorites([]);
+        setFavoriteIds(new Set());
+        setLoading(true);
+      }),
+    [],
+  );
 
   const toggleFavorite = useCallback(
     async (productId: string) => {
@@ -95,6 +124,7 @@ export function FavoritesProvider({ children }: Props) {
         favorites,
         favoriteIds,
         loading,
+        failed: isUser && failed,
         count: favoriteIds.size,
         isFavorite,
         refresh,

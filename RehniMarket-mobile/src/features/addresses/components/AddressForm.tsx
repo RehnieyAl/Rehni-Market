@@ -95,6 +95,8 @@ export function AddressForm({ address, onSaved, onCancel, hasExistingAddresses }
 
       <TextField
         label="Nombre completo"
+        autoComplete="name"
+        textContentType="name"
         icon="person-outline"
         value={form.fullName}
         onChangeText={(value) => set("fullName", value)}
@@ -103,6 +105,8 @@ export function AddressForm({ address, onSaved, onCancel, hasExistingAddresses }
 
       <TextField
         label="Teléfono"
+        autoComplete="tel"
+        textContentType="telephoneNumber"
         icon="call-outline"
         keyboardType="phone-pad"
         value={form.phone}
@@ -111,6 +115,8 @@ export function AddressForm({ address, onSaved, onCancel, hasExistingAddresses }
 
       <TextField
         label="Dirección"
+        autoComplete="street-address"
+        textContentType="fullStreetAddress"
         icon="location-outline"
         value={form.address}
         onChangeText={(value) => set("address", value)}
@@ -118,6 +124,8 @@ export function AddressForm({ address, onSaved, onCancel, hasExistingAddresses }
 
       <TextField
         label="Ciudad"
+        autoComplete="postal-address-locality"
+        textContentType="addressCity"
         icon="business-outline"
         value={form.city}
         onChangeText={(value) => set("city", value)}
@@ -125,6 +133,8 @@ export function AddressForm({ address, onSaved, onCancel, hasExistingAddresses }
 
       <TextField
         label="Departamento"
+        autoComplete="postal-address-region"
+        textContentType="addressState"
         icon="map-outline"
         value={form.department}
         onChangeText={(value) => set("department", value)}

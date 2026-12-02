@@ -1,6 +1,9 @@
+/** Restablecer contraseña con el código enviado al correo (recuperación y cambio desde la cuenta). */
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+import { AuthHeader } from "@/features/auth/components/AuthHeader";
 import { Ionicons } from "@expo/vector-icons";
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
 
@@ -63,9 +66,11 @@ export default function ResetPasswordScreen() {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
+          <AuthHeader />
+
           <View style={styles.card}>
             <View style={styles.iconCircle}>
-              <Ionicons name="shield-checkmark-outline" size={28} color={colors.primary} />
+              <Ionicons name="shield-checkmark-outline" size={28} color={colors.link} />
             </View>
 
             <Text style={styles.title}>Restablecer contraseña</Text>
@@ -81,6 +86,8 @@ export default function ResetPasswordScreen() {
 
               <TextField
                 label="Nueva contraseña"
+                autoComplete="new-password"
+                textContentType="newPassword"
                 icon="lock-closed-outline"
                 placeholder="••••••••"
                 value={password}
@@ -90,6 +97,8 @@ export default function ResetPasswordScreen() {
 
               <TextField
                 label="Confirmar contraseña"
+                autoComplete="new-password"
+                textContentType="newPassword"
                 icon="lock-closed-outline"
                 placeholder="••••••••"
                 value={confirmPassword}
@@ -124,15 +133,11 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: "center",
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xl,
   },
   card: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    padding: spacing.lg,
+    gap: spacing.xs,
   },
   iconCircle: {
     alignSelf: "center",
@@ -145,7 +150,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   title: {
-    fontSize: fontSize.xxl,
+    fontSize: fontSize.xl,
     fontWeight: fontWeight.bold,
     color: colors.textPrimary,
     textAlign: "center",
@@ -160,7 +165,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
-    color: colors.primary,
+    color: colors.link,
     textAlign: "center",
   },
   form: {
@@ -171,7 +176,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
-    color: colors.primary,
+    color: colors.link,
     textAlign: "center",
   },
 });

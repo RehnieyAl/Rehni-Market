@@ -1,24 +1,27 @@
+/** Detalle de un pedido (Hero de estado): estado y línea de tiempo, productos con devolución, entrega, recibo y cancelación. */
 import { useCallback, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, useRouter } from "expo-router";
+import { Stack, useFocusEffect, useRouter } from "expo-router";
 
 import { cancelMyOrder, getMyOrderDetail } from "@/api/orderService";
-import { getApiErrorDetail, getApiErrorMessage } from "@/api/apiError";
+import { getApiErrorDetail, getApiErrorMessage, logApiError } from "@/api/apiError";
 import { ErrorCode } from "@/types/ErrorCode";
-import { Badge } from "@/components/ui/Badge";
+import { Receipt } from "@/components/ui/Receipt";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { Skeleton } from "@/components/Skeleton";
 import { Button } from "@/components/Button";
 import { OrderTimeline } from "@/features/orders/components/OrderTimeline";
 import { OrderItemsList } from "@/features/orders/components/OrderItemsList";
-import { ORDER_STATUS_LABEL, ORDER_STATUS_TONE, isCancellable } from "@/features/orders/orderStatus";
+import { RequestReturnSheet } from "@/features/returns/components/RequestReturnSheet";
+import { ReturnStatusCard } from "@/features/returns/components/ReturnStatusCard";
+import { canRequestItemReturn } from "@/features/returns/returnStatus";
+import { ORDER_STATUS_LABEL, isCancellable } from "@/features/orders/orderStatus";
 import { formatPrice } from "@/utils/formatPrice";
 import { useResponsive } from "@/hooks/useResponsive";
-import { colors, fontSize, fontWeight, radii, spacing } from "@/theme";
-import type { Order } from "@/types/order";
+import { colors, fontSize, fontWeight, lineHeight, radii, spacing } from "@/theme";
+import type { Order, OrderItem } from "@/types/order";
 
 interface Props {
   orderId: string;
@@ -43,6 +46,7 @@ export function OrderDetailScreen({ orderId }: Props) {
   const [failed, setFailed] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [returnItem, setReturnItem] = useState<OrderItem | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -52,7 +56,7 @@ export function OrderDetailScreen({ orderId }: Props) {
       const data = await getMyOrderDetail(orderId);
       setOrder(data);
     } catch (error) {
-      console.error("Error cargando el pedido:", error);
+      logApiError("detalle del pedido", error);
       if (getApiErrorDetail(error)?.code === ErrorCode.ORDER_NOT_FOUND) setNotFound(true);
       else setFailed(true);
     } finally {
@@ -69,8 +73,11 @@ export function OrderDetailScreen({ orderId }: Props) {
   const handleCancel = () => {
     if (!order) return;
 
-    Alert.alert("Cancelar pedido", "¿Cancelar este pedido? Esta acción no se puede deshacer.", [
-      { text: "No", style: "cancel" },
+    Alert.alert(
+      "Cancelar pedido",
+      `Te devolveremos ${formatPrice(order.total)} a tu saldo RehniCoin. Esta acción no se puede deshacer.`,
+      [
+      { text: "Volver", style: "cancel" },
       {
         text: "Cancelar pedido",
         style: "destructive",
@@ -89,27 +96,16 @@ export function OrderDetailScreen({ orderId }: Props) {
           }
         },
       },
-    ]);
+      ],
+    );
   };
-
-  const header = (title: string) => (
-    <View style={styles.topBar}>
-      <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
-        <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-      </Pressable>
-      <Text style={styles.topTitle} numberOfLines={1}>
-        {title}
-      </Text>
-    </View>
-  );
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.safeArea} edges={["top"]}>
-        {header("Pedido")}
+      <SafeAreaView style={styles.safeArea} edges={["left", "right"]}>
         <View style={styles.skeletons}>
-          <Skeleton height={64} radius="md" />
-          <Skeleton height={120} radius="md" />
+          <Skeleton width="50%" height={26} />
+          <Skeleton height={56} radius="md" />
           <Skeleton height={160} radius="md" />
         </View>
       </SafeAreaView>
@@ -118,10 +114,14 @@ export function OrderDetailScreen({ orderId }: Props) {
 
   if (notFound) {
     return (
-      <SafeAreaView style={styles.safeArea} edges={["top"]}>
-        {header("Pedido")}
+      <SafeAreaView style={styles.safeArea} edges={["left", "right"]}>
         <View style={styles.center}>
-          <EmptyState icon="receipt-outline" message="No encontramos este pedido." />
+          <EmptyState
+            icon="receipt-outline"
+            title="No encontramos este pedido"
+            message="Revisa tu historial de pedidos."
+            action={<Button label="Ver mis pedidos" variant="outline" onPress={() => router.replace("/(user)/orders")} />}
+          />
         </View>
       </SafeAreaView>
     );
@@ -129,8 +129,7 @@ export function OrderDetailScreen({ orderId }: Props) {
 
   if (failed || !order) {
     return (
-      <SafeAreaView style={styles.safeArea} edges={["top"]}>
-        {header("Pedido")}
+      <SafeAreaView style={styles.safeArea} edges={["left", "right"]}>
         <View style={styles.center}>
           <ErrorState message="No se pudo cargar el pedido." onRetry={load} />
         </View>
@@ -147,29 +146,27 @@ export function OrderDetailScreen({ orderId }: Props) {
   const hasTax = Number(order.tax) > 0;
 
   return (
-    <SafeAreaView
-      style={styles.safeArea}
-      edges={responsive.isLandscape ? ["top", "left", "right"] : ["top"]}
-    >
-      {header(`Pedido ${order.reference}`)}
+    <SafeAreaView style={styles.safeArea} edges={["left", "right"]}>
+      <Stack.Screen options={{ title: `Pedido ${order.reference}` }} />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
         <View style={[styles.frame, { maxWidth: Math.min(responsive.contentMaxWidth, 640) }]}>
-          <View style={styles.statusRow}>
-            <Badge
-              tone={ORDER_STATUS_TONE[order.status]}
-              label={ORDER_STATUS_LABEL[order.status]}
-            />
-            <Text style={styles.date}>{formatDateTime(order.createdAt)}</Text>
+          <View style={styles.statusBlock}>
+            <Text style={styles.status} accessibilityRole="header">
+              {ORDER_STATUS_LABEL[order.status]}
+            </Text>
+            <Text style={styles.date}>
+              Pedido el {formatDateTime(order.createdAt)} · {order.companyName}
+            </Text>
           </View>
 
           <OrderTimeline status={order.status} />
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Datos de entrega</Text>
+            <Text style={styles.sectionTitle}>Entrega</Text>
             <View style={styles.infoCard}>
               <Text style={styles.infoName}>{order.buyerName}</Text>
               <Text style={styles.infoText}>{order.buyerEmail}</Text>
@@ -186,8 +183,23 @@ export function OrderDetailScreen({ orderId }: Props) {
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Productos · {order.companyName}</Text>
-            <OrderItemsList items={order.items} />
+            <Text style={styles.sectionTitle}>Productos</Text>
+            <OrderItemsList
+              items={order.items}
+              renderItemFooter={(item) => {
+                const itemReturn = order.returns.find((entry) => entry.orderItemId === item.id);
+                if (itemReturn) return <ReturnStatusCard data={itemReturn} />;
+                if (!canRequestItemReturn(order.status, item.id, order.returns)) return null;
+                return (
+                  <Button
+                    label="Solicitar devolución"
+                    variant="text"
+                    onPress={() => setReturnItem(item)}
+                    style={styles.returnButton}
+                  />
+                );
+              }}
+            />
           </View>
 
           {order.shippingCarrier && (
@@ -202,65 +214,55 @@ export function OrderDetailScreen({ orderId }: Props) {
             </View>
           )}
 
-          <View style={styles.totals}>
-            <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>Subtotal</Text>
-              <Text style={styles.totalLabel}>{formatPrice(order.subtotal)}</Text>
-            </View>
-
-            {totalDiscount > 0 && (
-              <View style={styles.totalRow}>
-                <Text style={[styles.totalLabel, styles.discount]}>Descuentos</Text>
-                <Text style={[styles.totalLabel, styles.discount]}>
-                  -{formatPrice(totalDiscount)}
-                </Text>
-              </View>
-            )}
-
-            <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>IVA</Text>
-              <Text style={styles.totalLabel}>
-                {hasTax ? formatPrice(order.tax) : "No aplica"}
-              </Text>
-            </View>
-
-            <View style={[styles.totalRow, styles.grandTotalRow]}>
-              <Text style={styles.grandTotal}>Total</Text>
-              <Text style={styles.grandTotal}>{formatPrice(order.total)}</Text>
-            </View>
+          <View style={styles.infoCard}>
+            <Receipt
+              lines={[
+                { label: "Subtotal", value: formatPrice(order.subtotal) },
+                ...(totalDiscount > 0
+                  ? [
+                      {
+                        label: "Descuentos",
+                        value: `-${formatPrice(totalDiscount)}`,
+                        tone: "positive" as const,
+                      },
+                    ]
+                  : []),
+                { label: "IVA", value: hasTax ? formatPrice(order.tax) : "No aplica" },
+              ]}
+              total={{ label: "Total pagado", value: formatPrice(order.total) }}
+            />
           </View>
 
           {isCancellable(order.status) && (
             <Button
-              label={cancelling ? "Cancelando..." : "Cancelar pedido"}
-              variant="outline"
+              label="Cancelar pedido"
+              variant="danger"
               onPress={handleCancel}
               loading={cancelling}
+              style={styles.cancelButton}
             />
           )}
         </View>
       </ScrollView>
+
+      <RequestReturnSheet
+        orderId={order.id}
+        item={returnItem}
+        onClose={() => setReturnItem(null)}
+        onSubmitted={load}
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  returnButton: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 0,
+  },
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
-  },
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-  },
-  topTitle: {
-    flex: 1,
-    fontSize: fontSize.lg,
-    fontWeight: fontWeight.bold,
-    color: colors.textPrimary,
   },
   skeletons: {
     padding: spacing.lg,
@@ -278,31 +280,34 @@ const styles = StyleSheet.create({
   frame: {
     width: "100%",
     paddingHorizontal: spacing.lg,
-    gap: spacing.lg,
+    paddingTop: spacing.lg,
+    gap: spacing.xl,
   },
-  statusRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.sm,
+  statusBlock: {
+    gap: spacing.xs,
+  },
+  status: {
+    fontSize: fontSize.xl,
+    lineHeight: lineHeight.xl,
+    fontWeight: fontWeight.bold,
+    color: colors.textPrimary,
   },
   date: {
-    fontSize: fontSize.xs,
-    color: colors.textMuted,
+    fontSize: fontSize.sm,
+    color: colors.textSecondary,
   },
   section: {
     gap: spacing.sm,
   },
   sectionTitle: {
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.bold,
+    fontSize: fontSize.base,
+    fontWeight: fontWeight.semibold,
     color: colors.textPrimary,
   },
   infoCard: {
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radii.md,
-    padding: spacing.md,
+    backgroundColor: colors.surface,
+    padding: spacing.lg,
     gap: 2,
   },
   infoName: {
@@ -312,35 +317,13 @@ const styles = StyleSheet.create({
   },
   infoText: {
     fontSize: fontSize.sm,
+    lineHeight: lineHeight.sm,
     color: colors.textSecondary,
   },
   addressLine: {
     marginTop: spacing.xs,
   },
-  totals: {
-    gap: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingTop: spacing.md,
-  },
-  totalRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: spacing.md,
-  },
-  totalLabel: {
-    fontSize: fontSize.sm,
-    color: colors.textSecondary,
-  },
-  discount: {
-    color: colors.success,
-  },
-  grandTotalRow: {
-    marginTop: spacing.xs,
-  },
-  grandTotal: {
-    fontSize: fontSize.base,
-    fontWeight: fontWeight.bold,
-    color: colors.textPrimary,
+  cancelButton: {
+    alignSelf: "center",
   },
 });

@@ -1,6 +1,17 @@
+/** Servicios del catálogo público: búsqueda paginada, ofertas y novedades. */
 import { api } from "./client";
 
-import type { PublicProductsFilters, PublicProductsPaginated } from "@/types/product";
+import type { Page } from "@/hooks/usePaginatedList";
+import type {
+  PublicProductCard,
+  PublicProductsFilters,
+  PublicProductsPaginated,
+} from "@/types/product";
+
+/** Adapta la respuesta del catálogo (`products`) al formato genérico de lista paginada. */
+export function toProductPage({ products, ...rest }: PublicProductsPaginated): Page<PublicProductCard> {
+  return { ...rest, items: products };
+}
 
 export async function getPublicProducts(
   filters: PublicProductsFilters = {},
@@ -40,4 +51,14 @@ export async function getPublicNewProducts(
     params: { page, limit },
   });
   return data;
+}
+
+export async function getOfferProductCards(limit = 6): Promise<PublicProductCard[]> {
+  const { products } = await getPublicOffers(1, limit);
+  return Array.isArray(products) ? products : [];
+}
+
+export async function getNewProductCards(limit = 6): Promise<PublicProductCard[]> {
+  const { products } = await getPublicNewProducts(1, limit);
+  return Array.isArray(products) ? products : [];
 }

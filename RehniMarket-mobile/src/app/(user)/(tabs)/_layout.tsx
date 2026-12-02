@@ -1,3 +1,4 @@
+/** Barra de pestañas nativa del comprador: Inicio, Explorar, Favoritos, Carrito y Perfil. */
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,7 +16,8 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
+        sceneStyle: { backgroundColor: colors.background },
+        tabBarActiveTintColor: colors.textPrimary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: {
           fontSize: fontSize.xs,
@@ -25,7 +27,7 @@ export default function TabsLayout() {
           height: 56 + insets.bottom,
           paddingTop: 6,
           paddingBottom: insets.bottom,
-          backgroundColor: colors.background,
+          backgroundColor: colors.surface,
           borderTopColor: colors.border,
         },
       }}
@@ -34,19 +36,15 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: "Inicio",
-          tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={iconFor("home", focused)} size={22} color={color} />
-          ),
+          tabBarIcon: tabIcon("home"),
         }}
       />
 
       <Tabs.Screen
         name="categories"
         options={{
-          title: "Categorías",
-          tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={iconFor("grid", focused)} size={22} color={color} />
-          ),
+          title: "Explorar",
+          tabBarIcon: tabIcon("search"),
         }}
       />
 
@@ -54,9 +52,7 @@ export default function TabsLayout() {
         name="favorites"
         options={{
           title: "Favoritos",
-          tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={iconFor("heart", focused)} size={22} color={color} />
-          ),
+          tabBarIcon: tabIcon("heart"),
         }}
       />
 
@@ -66,9 +62,7 @@ export default function TabsLayout() {
           title: "Carrito",
           tabBarBadge: totalItems > 0 ? (totalItems > 99 ? "99+" : totalItems) : undefined,
           tabBarBadgeStyle: { backgroundColor: colors.primary, color: colors.textOnPrimary },
-          tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={iconFor("cart", focused)} size={22} color={color} />
-          ),
+          tabBarIcon: tabIcon("cart"),
         }}
       />
 
@@ -76,19 +70,20 @@ export default function TabsLayout() {
         name="profile"
         options={{
           title: "Perfil",
-          tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={iconFor("person", focused)} size={22} color={color} />
-          ),
+          tabBarIcon: tabIcon("person"),
         }}
       />
     </Tabs>
   );
 }
 
-function iconFor(name: "home" | "grid" | "heart" | "cart" | "person", focused: boolean): IconName {
-  if (name === "home") return focused ? "home" : "home-outline";
-  if (name === "grid") return focused ? "grid" : "grid-outline";
-  if (name === "heart") return focused ? "heart" : "heart-outline";
-  if (name === "cart") return focused ? "cart" : "cart-outline";
-  return focused ? "person" : "person-outline";
+type TabIconName = "home" | "search" | "heart" | "cart" | "person";
+
+function tabIcon(name: TabIconName) {
+  return function TabIcon({ focused }: { focused: boolean }) {
+    const icon = (focused ? name : `${name}-outline`) as IconName;
+    return (
+      <Ionicons name={icon} size={24} color={focused ? colors.link : colors.textMuted} />
+    );
+  };
 }

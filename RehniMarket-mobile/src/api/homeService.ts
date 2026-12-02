@@ -1,3 +1,4 @@
+/** Servicios de la Home: anuncios activos y productos destacados del día. */
 import { api } from "./client";
 
 import type { PublicProductCard } from "@/types/product";
@@ -14,12 +15,12 @@ export interface PublicAdvertisement {
 
 export async function getActiveAdvertisements(): Promise<PublicAdvertisement[]> {
   const { data } = await api.get<PublicAdvertisement[]>("/public/advertisements");
-  return data;
+  return Array.isArray(data) ? data : [];
 }
 
 export async function getDailyProducts(limit = 8): Promise<PublicProductCard[]> {
   const { data } = await api.get<PublicProductCard[]>("/public/products/daily", {
     params: { limit },
   });
-  return data;
+  return Array.isArray(data) ? data : [];
 }

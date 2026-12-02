@@ -1,3 +1,4 @@
+/** Verificación de correo con código de 6 dígitos: reenvío con espera, expiración y cambio de correo. */
 import { useEffect, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -10,6 +11,8 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+import { AuthHeader } from "@/features/auth/components/AuthHeader";
 import { Ionicons } from "@expo/vector-icons";
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
 
@@ -191,9 +194,11 @@ export default function VerifyEmailScreen() {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
+          <AuthHeader />
+
           <View style={styles.card}>
             <View style={styles.iconCircle}>
-              <Ionicons name="mail-outline" size={28} color={colors.primary} />
+              <Ionicons name="mail-outline" size={28} color={colors.link} />
             </View>
 
             <Text style={styles.title}>Verificar correo</Text>
@@ -209,6 +214,8 @@ export default function VerifyEmailScreen() {
             ) : (
               <View style={styles.changeEmailForm}>
                 <TextInput
+                  keyboardAppearance="dark"
+                  selectionColor={colors.link}
                   value={newEmail}
                   onChangeText={setNewEmail}
                   placeholder="Nuevo correo electrónico"
@@ -319,15 +326,11 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: "center",
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xl,
   },
   card: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    padding: spacing.lg,
+    gap: spacing.xs,
   },
   iconCircle: {
     alignSelf: "center",
@@ -340,7 +343,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   title: {
-    fontSize: fontSize.xxl,
+    fontSize: fontSize.xl,
     fontWeight: fontWeight.bold,
     color: colors.textPrimary,
     textAlign: "center",
@@ -355,7 +358,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
-    color: colors.primary,
+    color: colors.link,
     textAlign: "center",
   },
   changeEmailButton: {
@@ -365,7 +368,7 @@ const styles = StyleSheet.create({
   changeEmailText: {
     fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
-    color: colors.primary,
+    color: colors.link,
   },
   changeEmailForm: {
     marginTop: spacing.md,
@@ -379,6 +382,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     fontSize: fontSize.base,
     color: colors.textPrimary,
+    backgroundColor: colors.surface,
   },
   changeEmailActions: {
     flexDirection: "row",
@@ -444,6 +448,6 @@ const styles = StyleSheet.create({
   footerLink: {
     fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
-    color: colors.primary,
+    color: colors.link,
   },
 });
