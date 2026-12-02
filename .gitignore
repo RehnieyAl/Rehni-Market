@@ -35,3 +35,5 @@ docs/sena/*
 skills-lock.json
 
 pendiente.txt
+# Skills locales de agentes (no forman parte del proyecto)
+RehniMarket-mobile/.agents/
