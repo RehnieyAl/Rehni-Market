@@ -62,8 +62,9 @@ SECCIONES = [
             ["Administrador", "admin"],
             ["Propietario (subperfil de Administrador)", "owner"],
         ], [6, 4]),
-        P("El propietario usa el mismo panel del administrador y suma la opción «Liquidaciones» y la gestión de "
-          "las cuentas con el rol propietario."),
+        P("El propietario usa el mismo panel del administrador y suma las opciones «Liquidaciones» y «Configuración "
+          "web». La cuenta propietario es única y no se asigna ni se modifica desde el panel: se administra desde "
+          "la base de datos (deploy/OWNER.md)."),
         SUB("Contacto de soporte"),
         P("Si el comportamiento del sistema no es el descrito en este manual, contactar a la mesa de ayuda:"),
         TABLA(["Canal", "Dato"], [
@@ -220,8 +221,8 @@ SECCIONES = [
             "Menú desplegado (recuadro rojo)", COMPRADOR),
         TABLA(["Perfil", "Panel", "Accesos del menú de la cuenta"], [
             ["Comprador", "/user/dashboard", "Inicio, Mis pedidos, Favoritos, RehniCoins, Configuración de cuenta"],
-            ["Empresa", "/company/dashboard", "Inicio, Productos, Pedidos, Finanzas, Mi tienda, Configuración de "
-             "cuenta"],
+            ["Empresa", "/company/dashboard", "Inicio, Productos, Pedidos, Devoluciones, Finanzas, Configuración "
+             "de cuenta"],
             ["Administrador", "/admin/dashboard", "Inicio, Empresas, Usuarios, Catálogo, Configuración de cuenta"],
             ["Propietario", "/admin/dashboard", "Los del administrador y Liquidaciones"],
         ], [3.0, 3.4, 5.4]),
@@ -330,7 +331,8 @@ SECCIONES = [
             ["Pedidos", "Camión (Truck)", "Pedidos recibidos, envío y estados"],
             ["Devoluciones", "Flecha circular (RotateCcw)", "Solicitudes de devolución"],
             ["Finanzas", "Billetera (Wallet)", "Resumen, liquidaciones y cuentas bancarias"],
-            ["Mi tienda", "Tienda (Store)", "Logo, banner, datos públicos y certificado"],
+            ["Editar perfil / Configurar mi tienda", "Lápiz (Pencil) / Tienda (Store)", "Abre «Mi tienda»: logo, "
+             "banner, datos de la empresa y certificado"],
             ["Configuración de cuenta", "Usuario (User)", "Datos del representante"],
             ["Nuevo producto / Agregar", "Más (Plus)", "Crea un producto, una variante o una cuenta"],
             ["Generar", "Varita (Wand2)", "Genera variantes por combinación"],
@@ -565,6 +567,12 @@ SECCIONES = [
              "si no lo tiene, se aplica el del producto. Un producto con descuento vigente aparece en «Ofertas»."),
         CAP("Descuento", "/company/dashboard?tab=products (edición del producto)", "Descuento diligenciado",
             "Campos de descuento", EMPRESA),
+        P("Error conocido en la versión desplegada (27/11/2026): al editar una variante, quitar las fechas de su "
+          "descuento o desactivarlo no borra las fechas ni el tipo guardados. Si la variante tuvo un descuento con "
+          "fecha de fin ya vencida y se vuelve a activar sin fechas, el descuento sigue sin aplicarse. Lo esperado "
+          "es que se guarde exactamente lo que muestra el formulario. La corrección ya está aprobada, pero su "
+          "despliegue en producción está pendiente de verificar; mientras tanto, para reactivar un descuento vencido, indicar una fecha de fin "
+          "futura."),
         PASO(4, "Mantener los productos.", "En la lista usar «Buscar producto…», «Editar producto», «Desactivar "
              "producto» o «Activar producto», y «Eliminar producto». En «Variantes», «Mostrar variantes "
              "eliminadas» permite ver las que se eliminaron; una combinación eliminada se puede volver a crear."),
@@ -611,12 +619,14 @@ SECCIONES = [
              "liquidaciones)» y oprimir «Guardar cuenta». Sin cuenta predeterminada no se puede liquidar."),
         CAP("Cuenta bancaria", "/company/dashboard?tab=finance (formulario de cuenta)", "Datos diligenciados",
             "Casilla «Cuenta predeterminada»", EMPRESA),
-        PASO(3, "Actualizar la tienda.", "En «Mi tienda» usar «Cambiar logo», «Cambiar banner» y «Actualizar "
-             "imágenes»; «Descargar plantilla» entrega la base de cada imagen. Oprimir «Editar» para cambiar los "
-             "datos públicos y «Guardar». La sección «Estado de la empresa» muestra el estado de verificación y, "
-             "si aplica, el «Motivo del rechazo»."),
-        CAP("Mi tienda", "/company/dashboard?tab=company", "Logo, banner, información y estado de la empresa",
-            "Botones «Descargar plantilla» y «Editar»", EMPRESA),
+        PASO(3, "Actualizar la tienda.", "En el inicio del panel oprimir «Editar perfil» o «Configurar mi tienda» "
+             "para abrir la ventana «Mi tienda». En «Imagen de la empresa» usar «Cambiar logo», «Cambiar banner» y "
+             "«Actualizar imágenes»; «Descargar plantilla» entrega la base de cada imagen. En «Información de la "
+             "empresa» oprimir «Editar», cambiar los datos y «Guardar». «Certificado empresarial» muestra el "
+             "estado de verificación y, si aplica, el «Motivo del rechazo». Si se cierra la ventana con cambios "
+             "sin guardar, el sistema pide confirmar si se descartan."),
+        CAP("Mi tienda", "/company/dashboard (ventana «Mi tienda»)", "Logo, banner, información y certificado de "
+            "la empresa", "Botones «Descargar plantilla» y «Editar»", EMPRESA),
         PASO(4, "Actualizar el certificado.", "Si fue marcado como no válido, oprimir «Actualizar certificado» "
              "(en la ventana del inicio de sesión o en «Mi tienda»). En /actualizar-certificado ingresar el correo, "
              "la contraseña y el «Nuevo certificado» en PDF de máximo 5 MB. La empresa vuelve a revisión. Una "
@@ -699,6 +709,11 @@ SECCIONES = [
              "transportadoras activas; usar «Activar» o «Desactivar» y «Editar transportadora»."),
         CAP("Transportadoras", "/admin/dashboard?tab=carriers", "Lista y formulario de transportadora",
             "Botón «Nueva transportadora»", ADMIN),
+        PASO(4, "Administrar el catálogo de bancos.", "En «Catálogo», pestaña «Bancos», oprimir «Registrar banco», "
+             "ingresar el «Nombre» oficial, subir el logo con «Subir logo» y guardar. Con «Editar» y «Activar» o "
+             "«Desactivar» se mantiene el catálogo; un banco no se elimina. Las empresas solo pueden registrar "
+             "cuentas bancarias en bancos activos: mientras no haya ninguno, su formulario solo muestra «Selecciona "
+             "un banco»."),
     ]),
     (3, "7.3.5", "Gestionar anuncios", [
         P("Los anuncios son las imágenes del carrusel de la página de inicio. Son solo visuales: se componen de una "
@@ -1155,9 +1170,68 @@ SECCIONES_FINALES = [
           "recarga se corrige una sola vez y la corrección no puede dejar el saldo en negativo. El máximo por "
           "recarga es de 10.000.000 RC (numeral 7.3.7)."),
         SUB("10. Administrador y propietario · ¿Cómo convierto una cuenta en administrador?"),
-        P("En «Usuarios», «Ver usuario» → «Editar información» → «Cambio de rol». El rol de una empresa no se "
-          "puede cambiar y solo un propietario puede asignar el rol propietario o modificar una cuenta "
-          "propietario. Las liquidaciones a empresas también son exclusivas del propietario (numerales 7.3.3 "
-          "y 7.3.8)."),
+        P("En «Usuarios», «Ver usuario» → «Editar información» → «Cambio de rol»: el administrador y el "
+          "propietario pueden cambiar una cuenta entre usuario y administrador. El rol de una empresa no se puede "
+          "cambiar, y el rol propietario no se asigna ni se modifica desde el panel. Las liquidaciones y la "
+          "«Configuración web» son exclusivas del propietario (numerales 7.3.3 y 7.3.8)."),
+        SUB("11. Comprador · ¿Dónde veo mis pedidos y en qué estado están?"),
+        P("En el panel del comprador, opción «Pedidos». Cada pedido pasa por «Pendiente» (ya pagado con "
+          "RehniCoin), «En preparación», «Enviado» y «Entregado»; también puede quedar «Cancelado». Cuando la "
+          "empresa cambia el estado llega un correo. Con el pedido «Enviado» se ve la transportadora y el número "
+          "de guía (numeral 7.1.5)."),
+        SUB("12. Comprador · Al iniciar sesión aparece «Tu cuenta se encuentra bloqueada»."),
+        P("Un administrador bloqueó la cuenta. La contraseña no es el problema: cambiarla no la desbloquea. "
+          "Acudir a la mesa de ayuda (capítulo 8) para conocer el motivo y solicitar la revisión."),
+        SUB("13. Empresa · ¿Cómo agrego las imágenes, el precio y el stock de un producto?"),
+        P("En «Productos», oprimir el lápiz del producto y, en el panel «Variantes», editar cada variante: "
+          "precio, stock, SKU, descuento y «Agregar imágenes» (JPEG, PNG o WEBP de hasta 5 MB; se recomienda "
+          "1200 × 900 px, en proporción 4:3). La primera imagen es la principal y es la que se ve en la tienda. "
+          "El precio y el stock de la lista de productos salen de las variantes (numeral 7.2.2)."),
+        SUB("14. Empresa · ¿Cómo dejo de mostrar un producto sin perderlo?"),
+        P("Con el interruptor de la lista de productos («Desactivar»), el producto deja de verse en la tienda y "
+          "se vuelve a publicar con «Activar». «Eliminar» también lo retira del catálogo público; se puede "
+          "reactivar después cambiando su estado a «Activo» (numeral 7.2.2)."),
+        SUB("15. Empresa · ¿Qué estados de un pedido puedo cambiar?"),
+        P("Un pedido «Pendiente» o «Pagado» pasa a «En preparación» o se cancela; «En preparación» pasa a "
+          "«Enviado», con la transportadora y el número de guía, y «Enviado» pasa a «Entregado». «Entregado» y "
+          "«Cancelado» son estados finales: no se puede volver atrás (numeral 7.2.3)."),
+        SUB("16. Empresa · Al registrar la cuenta bancaria la lista «Banco» está vacía."),
+        P("Los bancos los administra RehniMarket: si la lista solo muestra «Selecciona un banco», todavía no hay "
+          "bancos registrados. Solicitar a la mesa de ayuda (capítulo 8) que el administrador lo agregue y "
+          "volver a abrir el formulario (numeral 7.2.5)."),
+        SUB("17. Empresa · Una acción falla después de hacer muchas operaciones seguidas."),
+        P("El servidor acepta hasta 100 solicitudes por minuto desde una misma conexión; al superarlas responde "
+          "«Demasiadas solicitudes. Intenta nuevamente más tarde.» (error 429). Esperar un minuto y repetir la "
+          "última acción: lo que ya se guardó no se pierde."),
+        SUB("18. Administrador · ¿Cómo creo una categoría con sus atributos y variantes?"),
+        P("En «Catálogo», pestaña «Categorías», oprimir «Nueva categoría»: nombre (de 2 a 100 caracteres), "
+          "descripción, imagen opcional, orden y estado. Después, en la fila de la categoría, el botón de "
+          "«Atributos y variantes» permite agregar cada atributo con su nombre, su rol («Eje de variante», como "
+          "la talla, o «Atributo de producto», como el material) y su entrada (lista de opciones, color, texto o "
+          "número con unidad). Las opciones de una lista o de un color se agregan con «Nuevo valor» "
+          "(numeral 7.3.4)."),
+        SUB("19. Administrador · Escribí «Mangas y novelas ligeras» y la categoría quedó «Mangas Y Novelas "
+            "Ligeras»."),
+        P("Es el comportamiento del sistema: el nombre de una categoría se guarda con la primera letra de cada "
+          "palabra en mayúscula, también en artículos y conjunciones. Los nombres de los atributos y de sus "
+          "opciones se guardan tal como se escriben."),
+        SUB("20. Administrador · Una empresa no encuentra ningún banco para registrar su cuenta bancaria."),
+        P("El catálogo de bancos se administra en «Catálogo», pestaña «Bancos». Mientras no haya bancos "
+          "registrados, el formulario de la empresa solo muestra «Selecciona un banco». Al crear el banco, la "
+          "empresa ya puede elegirlo."),
+        SUB("21. Administrador · ¿A dónde lleva un anuncio al hacer clic?"),
+        P("El anuncio es solo una imagen (1600 × 300 px para web y, opcional, 1080 × 450 px para pantallas de "
+          "menos de 640 px; JPEG, PNG o WEBP de hasta 5 MB). Aparece en el carrusel del inicio si está activo, en "
+          "el orden indicado. Su destino depende del tipo: «Producto específico» abre el producto, «Categoría» "
+          "los productos de esa categoría, «Empresa» su perfil público, «Promoción», «Black Friday» y «Cyber "
+          "Days» los productos con un descuento mínimo, «Liquidación» los de descuento y poco stock, y «Nuevos "
+          "lanzamientos» los publicados en los últimos días. Sin tipo, usa el enlace escrito a mano "
+          "(numeral 7.3.5)."),
+        SUB("22. Administrador · Al guardar varios cambios seguidos aparece un error, por ejemplo «¿valor "
+            "repetido?» al agregar opciones."),
+        P("El servidor acepta hasta 100 solicitudes por minuto desde una misma conexión; al superarlas responde "
+          "con el error 429 «Demasiadas solicitudes». Algunas ventanas lo muestran con un mensaje general, como "
+          "«No se pudo agregar la opción (¿valor repetido?)». Esperar un minuto y repetir la acción: lo ya "
+          "guardado se conserva."),
     ]),
 ]

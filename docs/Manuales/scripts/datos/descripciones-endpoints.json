@@ -147,6 +147,18 @@
   "rol": "Administrador, propietario",
   "descripcion": "Consulta los usuarios recientes"
  },
+ "GET /admin/dashboard/banks": {
+  "rol": "Administrador, propietario",
+  "descripcion": "Consulta el catálogo de bancos"
+ },
+ "POST /admin/dashboard/banks": {
+  "rol": "Administrador, propietario",
+  "descripcion": "Registra un banco con su logo"
+ },
+ "PATCH /admin/dashboard/banks/{bank_id}": {
+  "rol": "Administrador, propietario",
+  "descripcion": "Actualiza nombre, estado o logo de un banco"
+ },
  "GET /admin/dashboard/shipping-carriers": {
   "rol": "Administrador, propietario",
   "descripcion": "Consulta transportadoras"
@@ -315,6 +327,10 @@
   "rol": "Empresa",
   "descripcion": "Consulta el balance"
  },
+ "GET /company/bank-accounts/banks": {
+  "rol": "Empresa",
+  "descripcion": "Consulta los bancos activos del catálogo"
+ },
  "GET /company/bank-accounts": {
   "rol": "Empresa",
   "descripcion": "Consulta cuentas bancarias"
@@ -365,7 +381,7 @@
  },
  "GET /company/dashboard/my-profile": {
   "rol": "Empresa",
-  "descripcion": "Consulta el perfil de la empresa"
+  "descripcion": "Consulta los datos de Mi tienda (solo de la empresa, sin datos del representante)"
  },
  "GET /company/dashboard/orders": {
   "rol": "Empresa",
@@ -622,5 +638,21 @@
  "GET /wallet/transactions": {
   "rol": "Comprador",
   "descripcion": "Consulta movimientos de la billetera"
+ },
+ "GET /public/company/{company_id}/followers": {
+  "rol": "Público",
+  "descripcion": "Consulta el número de seguidores de una empresa"
+ },
+ "GET /company-follows/{company_id}": {
+  "rol": "Comprador",
+  "descripcion": "Consulta si sigue a la empresa y su número de seguidores"
+ },
+ "POST /company-follows/{company_id}": {
+  "rol": "Comprador",
+  "descripcion": "Sigue a una empresa (idempotente)"
+ },
+ "DELETE /company-follows/{company_id}": {
+  "rol": "Comprador",
+  "descripcion": "Deja de seguir a una empresa (idempotente)"
  }
 }

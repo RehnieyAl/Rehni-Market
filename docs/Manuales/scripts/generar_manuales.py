@@ -1,6 +1,7 @@
 """Arma los documentos de docs/Manuales/ con el diseño aprobado (diseno_sena.py):
 
-- Manual de usuario.docx
+- Manual del Comprador.docx, Manual de Empresa.docx y Manual del Administrador y Owner.docx (los tres manuales de
+  usuario, del mismo contenido_usuario.py)
 - Manual Tecnico.docx
 - Diccionario de datos.docx
 - capturas/LISTA-CAPTURAS.md (capturas pendientes) y lista-imagenes.md (figuras y datos por verificar)
@@ -87,13 +88,15 @@ class Figuras:
         self.contador: Counter = Counter()
         self.por_clave: dict[str, str] = {}
         self.cola: list[str] = []
+        self.titulos: list[tuple[str, str]] = []
 
-    def asignar(self, capitulo: str, clave: str | None) -> str:
+    def asignar(self, capitulo: str, clave: str | None, titulo: str = "") -> str:
         self.contador[capitulo] += 1
         n = f"{capitulo}.{self.contador[capitulo]}"
         if clave:
             self.por_clave[clave] = n
         self.cola.append(n)
+        self.titulos.append((n, titulo))
         return n
 
 
@@ -113,6 +116,31 @@ def expandir(bloques: list) -> list:
     return out
 
 
+# Evidencias que no se capturaron en producción y por qué. El procedimiento sigue descrito en sus pasos.
+_OPERACION = ("Requiere una operación real en producción (compra, recarga, devolución, cambio de estado de un "
+              "pedido o liquidación) que no se ejecutó para esta versión del manual; el procedimiento está "
+              "descrito en los pasos.")
+_SIN_DATOS = "En producción todavía no hay datos que muestren esta pantalla; el procedimiento está descrito en los pasos."
+_ESTADO = ("Solo aparece en un estado que no se reprodujo para no alterar cuentas reales (código de recuperación, "
+           "sesión vencida o empresa en revisión); el procedimiento está descrito en los pasos.")
+MOTIVO_GENERAL = "Pantalla pendiente de captura en el entorno desplegado; el procedimiento está descrito en los pasos."
+MOTIVOS_SIN_CAPTURA = {
+    **dict.fromkeys(["Dirección de envío", "Resumen de la compra", "Compra confirmada", "Detalle del pedido",
+                     "Seguimiento del envío", "Cancelación del pedido", "Solicitud de devolución",
+                     "Reseña del producto", "Información de envío", "Cambio de estado", "Resolución de devolución",
+                     "Corrección de recarga", "Generación de liquidación", "Pago de liquidación",
+                     "Solicitud de recarga"], _OPERACION),
+    **dict.fromkeys(["Detalle del reporte", "Ofertas", "Descuento", "Cuenta bancaria"], _SIN_DATOS),
+    **dict.fromkeys(["Nueva contraseña", "Sesión expirada", "Revisión del certificado", "Suspensión de empresa",
+                     "Actualización del certificado"], _ESTADO),
+    "Documentación de la API": ("En producción Swagger está apagado a propósito (DOCS_ENABLED=false). La "
+                                "especificación completa está en docs/api/openapi.json y Swagger se consulta en "
+                                "local, como se explica en este numeral."),
+    "Aplicación con HTTPS": ("Una captura automatizada no muestra la barra de direcciones ni el candado del "
+                             "navegador; el certificado se comprueba con `curl -I https://rehnimarket.duckdns.org`."),
+}
+
+
 # --- documento ----------------------------------------------------------------------
 
 class Documento:
@@ -122,19 +150,23 @@ class Documento:
         self.nombre = encabezado.split(" — ")[0]
         self.encabezado = encabezado
         self.carpeta = carpeta_capturas
+        self.carpeta_comun = carpeta_capturas
         self.figs = Figuras()
         self.figuras: list = []        # (número, título, archivo, estado)
         self.capturas: list = []       # dict por captura
         self.titulos: list = []        # (nivel, texto, clave de búsqueda)
         self.verificar: list = []      # (sección, texto)
+        self.paginas_figuras: dict[str, int] = {}
 
     # numeración previa
     def prenumerar(self, secciones):
         for _, numero, _, bloques in secciones:
             cap = numero.split(".")[0]
             for b in bloques:
-                if b[0] in ("img", "captura"):
-                    self.figs.asignar(cap, b[-1])
+                if b[0] == "img":
+                    self.figs.asignar(cap, b[-1], b[2])
+                elif b[0] == "captura" and self._archivo_captura("0", b[1])[1] is not None:
+                    self.figs.asignar(cap, b[-1], b[1])
 
     def t(self, s: str) -> str:
         s = convertir_texto(s)
@@ -151,6 +183,8 @@ class Documento:
         self.figs.cola_pos = 0
         d.portada(self.doc, [self.t(x) for x in portada])
         d.tabla_contenido(self.doc, entradas_tdc)
+        d.lista_figuras(self.doc, [(f"Figura {n} {self.t(t)}", self.paginas_figuras.get(n, ""))
+                                   for n, t in self.figs.titulos])
         self._sec = intro_titulo
         self.doc.add_paragraph(intro_titulo, style=d.E_TITULO_MANUAL)
         self.titulos.append((1, intro_titulo, intro_titulo))
@@ -221,22 +255,32 @@ class Documento:
 
     def _archivo_captura(self, num: str, titulo: str) -> tuple[str, Path | None]:
         """Nombre esperado de la captura y, si existe, el archivo que se inserta. Se busca primero por el
-        nombre exacto y luego solo por el título (fig-*-<título>.png), para no perder una captura si cambia
-        la numeración de las figuras."""
+        nombre exacto y luego solo por el título (fig-<número>-<título>.png): los tres manuales de usuario
+        comparten capturas y cada uno las numera distinto."""
         nombre = f"fig-{num.replace('.', '-')}-{slug(titulo)}.png"
-        carpeta = CAPTURAS / self.carpeta
-        exacto = carpeta / nombre
-        if exacto.is_file():
-            return nombre, exacto
-        otros = sorted(carpeta.glob(f"fig-*-{slug(titulo)}.png"))
-        if len(otros) > 1:
-            raise RuntimeError(f"Hay varias capturas para «{titulo}»: {[p.name for p in otros]}")
-        if otros:
-            print(f"  aviso: la Figura {num} usa {otros[0].name}; renombrarla a {nombre}")
-            return nombre, otros[0]
+        patron = re.compile(rf"fig-\d+(?:-\d+)*-{re.escape(slug(titulo))}\.png")
+        # Primero la carpeta del manual (capturas de su rol) y después la común de los manuales de usuario.
+        for carpeta in dict.fromkeys([CAPTURAS / self.carpeta, CAPTURAS / self.carpeta_comun]):
+            exacto = carpeta / nombre
+            if exacto.is_file():
+                return nombre, exacto
+            otros = sorted(p for p in carpeta.glob("fig-*.png") if patron.fullmatch(p.name))
+            if len(otros) > 1:
+                raise RuntimeError(f"Hay varias capturas para «{titulo}»: {[p.name for p in otros]}")
+            if otros:
+                return nombre, otros[0]
         return nombre, None
 
     def captura(self, titulo, ruta, estado, resaltar, perfil, clave):
+        if self._archivo_captura("0", titulo)[1] is None:
+            nombre, _ = self._archivo_captura("0", titulo)
+            self._det().nota_evidencia(self.t(titulo), MOTIVOS_SIN_CAPTURA.get(titulo, MOTIVO_GENERAL))
+            self.capturas.append({"figura": "—", "titulo": convertir_texto(titulo),
+                                  "archivo": f"docs/Manuales/capturas/{self.carpeta}/{nombre}",
+                                  "perfil": perfil or "—", "ruta": convertir_texto(ruta),
+                                  "estado": convertir_texto(estado), "resaltar": convertir_texto(resaltar),
+                                  "seccion": self._sec, "insertada": False})
+            return
         num = self._siguiente_figura()
         nombre, existente = self._archivo_captura(num, titulo)
         archivo = f"docs/Manuales/capturas/{self.carpeta}/{nombre}"
@@ -377,6 +421,22 @@ def paginas_titulos(pdf: Path, titulos, marca_inicio: str) -> dict:
     return out
 
 
+def paginas_figuras(pdf: Path, figuras, marca_inicio: str) -> dict:
+    """Página del pie «Figura N.M Título» de cada figura, desde la página de la introducción (así no cuenta
+    la propia lista de figuras)."""
+    paginas = [" ".join(w for *_, w in ws) for ws in _palabras(pdf)]
+    inicio = next((i for i, linea in enumerate(paginas) if marca_inicio in linea), 0)
+    out = {}
+    for numero, titulo in figuras:
+        palabras = convertir_texto(titulo).split()[:3]
+        patron = re.compile(r"Figura " + re.escape(numero) + r" " + r"\s+".join(map(re.escape, palabras)))
+        for i in range(inicio, len(paginas)):
+            if patron.search(paginas[i]):
+                out[numero] = i + 1
+                break
+    return out
+
+
 def construir(doc: Documento, pintar, marca_inicio: str):
     """Dos pasadas: la primera mide las páginas de los títulos y la segunda precarga la tabla de
     contenido con esos números (mismo número de entradas, así no cambia la paginación)."""
@@ -386,6 +446,7 @@ def construir(doc: Documento, pintar, marca_inicio: str):
     for _ in range(2):
         convertir(doc.archivo, pdf)
         pags = paginas_titulos(pdf, doc.titulos, marca_inicio)
+        doc.paginas_figuras = paginas_figuras(pdf, doc.figs.titulos, marca_inicio)
         entradas = [(n, t, pags.get(c, "")) for n, t, c in doc.titulos]
         pintar(entradas)
         doc.guardar()
@@ -398,18 +459,136 @@ def construir(doc: Documento, pintar, marca_inicio: str):
 
 # --- manual de usuario --------------------------------------------------------------
 
-def manual_usuario() -> Documento:
-    doc = Documento("Manual de usuario.docx", "Manual de usuario — RehniMarket", "usuario", cu.ANCHOS_CAPTURA)
+# Los tres manuales de usuario salen del mismo contenido (contenido_usuario.py). Cada uno toma las secciones de
+# su perfil: del capítulo 7 solo su rama (7.1 comprador, 7.2 empresa, 7.3 administrador), que sube un nivel, y de
+# los capítulos 5 y 6 se quitan los registros y menús de otros perfiles. Luego se renumera y cada «numeral N» del
+# texto pasa al número que tiene en ese manual o al del manual que lo contiene.
+MANUALES_USUARIO = {
+    "comprador": {
+        "nombre": "Manual del Comprador", "rama": "7.1", "excluir": {"5.2", "6.4", "6.5"},
+        "perfiles": {"Visitante", "Comprador"}, "faq": {"Comprador", "Todos los perfiles"},
+        "presentacion": "Este manual corresponde al perfil comprador y al visitante: registro, consulta de "
+                        "productos, compras con RehniCoin, pedidos, devoluciones, direcciones, favoritos y reseñas.",
+    },
+    "empresa": {
+        "nombre": "Manual de Empresa", "rama": "7.2", "excluir": {"5.1", "6.3", "6.5"},
+        "perfiles": {"Empresa (vendedor)"}, "faq": {"Empresa", "Todos los perfiles"},
+        "presentacion": "Este manual corresponde al perfil empresa (vendedor): registro con certificado, "
+                        "productos y variantes, pedidos, devoluciones, finanzas y la configuración de Mi tienda.",
+    },
+    "administrador": {
+        "nombre": "Manual del Administrador y Owner", "rama": "7.3", "excluir": {"5.1", "5.2", "6.3", "6.4"},
+        "perfiles": {"Administrador", "Propietario (subperfil de Administrador)"},
+        "faq": {"Administrador", "Administrador y propietario", "Todos los perfiles"},
+        "presentacion": "Este manual corresponde al administrador y al propietario (owner), que comparten el "
+                        "panel administrativo: empresas, usuarios, catálogo, transportadoras, anuncios, reportes "
+                        "y RehniCoin. Las liquidaciones y la configuración web son exclusivas del owner.",
+    },
+}
+
+
+def _secciones_usuario() -> list:
     errores = [(2, num, titulo, [("p", f"Se relacionan {len(filas)} mensajes."),
                                  ("tabla", ["Mensaje", "Dónde aparece", "Causa", "Acción a seguir"], filas,
                                   [4.4, 2.4, 2.6, 2.6])])
                for num, titulo, filas in cu.TABLAS_ERRORES]
-    secciones = ([(n, num, t, expandir(b)) for n, num, t, b in cu.SECCIONES] + errores
-                 + [(n, num, t, expandir(b)) for n, num, t, b in cu.SECCIONES_FINALES])
+    return ([(n, num, t, expandir(b)) for n, num, t, b in cu.SECCIONES] + errores
+            + [(n, num, t, expandir(b)) for n, num, t, b in cu.SECCIONES_FINALES])
+
+
+def _dentro(numero: str, prefijos) -> bool:
+    return any(numero == p or numero.startswith(p + ".") for p in prefijos)
+
+
+def _numeracion(perfil: dict) -> dict[str, tuple[int, str]]:
+    """Número original → (nivel, número nuevo) de las secciones que entran en el manual del perfil."""
+    ramas = {m["rama"] for m in MANUALES_USUARIO.values()}
+    mapa, cuenta = {}, Counter()
+    for nivel, numero, _, _ in _secciones_usuario():
+        if _dentro(numero, perfil["excluir"]) or (_dentro(numero, ramas) and not _dentro(numero, {perfil["rama"]})):
+            continue
+        if numero == perfil["rama"]:
+            continue
+        if _dentro(numero, {perfil["rama"]}):
+            nivel -= 1
+        capitulo = numero.split(".")[0]
+        if nivel == 1:
+            mapa[numero] = (1, capitulo)
+            continue
+        padre = ".".join(numero.split(".")[: nivel - 1]) if not _dentro(numero, {perfil["rama"]}) else capitulo
+        padre_nuevo = mapa[padre][1] if padre in mapa else capitulo
+        cuenta[padre_nuevo] += 1
+        mapa[numero] = (nivel, f"{padre_nuevo}.{cuenta[padre_nuevo]}")
+    return mapa
+
+
+def _renumerar_texto(valor, clave: str, mapas: dict):
+    def numeral(m):
+        original = m.group(1)
+        if original in mapas[clave]:
+            return f"numeral {mapas[clave][original][1]}"
+        otro = next(k for k, mapa in mapas.items() if original in mapa)
+        return f"numeral {mapas[otro][original][1]} del {MANUALES_USUARIO[otro]['nombre']}"
+
+    if isinstance(valor, str):
+        return re.sub(r"numeral (\d+(?:\.\d+)*)", numeral, valor)
+    if isinstance(valor, (list, tuple)):
+        return type(valor)(_renumerar_texto(v, clave, mapas) for v in valor)
+    return valor
+
+
+def _alcance(bloques: list, perfil: dict) -> list:
+    out = [("p", perfil["presentacion"])]
+    for b in bloques:
+        if b[0] == "tabla" and b[1] == ["Perfil", "Rol en el sistema"]:
+            b = ("tabla", b[1], [f for f in b[2] if f[0] in perfil["perfiles"]], b[3])
+        elif b[0] == "p" and b[1].startswith("El propietario usa") and "Administrador" not in perfil["perfiles"]:
+            continue
+        out.append(b)
+    return out
+
+
+def _preguntas(bloques: list, perfil: dict) -> list:
+    """Deja las preguntas frecuentes del perfil (el subtítulo empieza por «N. Perfil · …») y las renumera."""
+    out, n, incluir = [], 0, True
+    for b in bloques:
+        if b[0] == "sub" and (m := re.match(r"\d+\. (.+?) · (.+)", b[1])):
+            incluir = m.group(1) in perfil["faq"]
+            if incluir:
+                n += 1
+                b = ("sub", f"{n}. {m.group(2)}")
+        elif b[0] == "p" and b[1].startswith("Preguntas de los tres perfiles"):
+            b = ("p", b[1].replace("Preguntas de los tres perfiles", "Preguntas de este perfil", 1))
+            incluir = True
+        if incluir:
+            out.append(b)
+    return out
+
+
+def manual_usuario(clave: str) -> Documento:
+    perfil = MANUALES_USUARIO[clave]
+    mapas = {k: _numeracion(p) for k, p in MANUALES_USUARIO.items()}
+    rama = next(s for s in _secciones_usuario() if s[1] == perfil["rama"])
+    secciones = []
+    for nivel, numero, titulo, bloques in _secciones_usuario():
+        if numero not in mapas[clave]:
+            continue
+        if numero == "1":
+            bloques = _alcance(bloques, perfil)
+        elif numero == "7":
+            bloques = list(rama[3])
+        elif titulo == "Preguntas frecuentes":
+            bloques = _preguntas(bloques, perfil)
+        nuevo_nivel, nuevo = mapas[clave][numero]
+        secciones.append((nuevo_nivel, nuevo, titulo, _renumerar_texto(bloques, clave, mapas)))
+
+    nombre = perfil["nombre"]
+    doc = Documento(f"{nombre}.docx", f"{nombre} — RehniMarket", clave, cu.ANCHOS_CAPTURA)
+    doc.carpeta_comun = "usuario"
     doc.prenumerar(secciones)
 
     def pintar(entradas):
-        doc.nuevo(entradas, portada_lineas("Manual de usuario", "Manual de usuario"), "Manual de usuario", cu.INTRO)
+        doc.nuevo(entradas, portada_lineas(nombre, "Manual de usuario"), nombre, cu.INTRO)
         for s in secciones:
             doc.seccion(*s)
         doc.cierre(cu.GLOSARIO, cu.BIBLIOGRAFIA)
@@ -761,8 +940,8 @@ def main():
     if args.salida:
         SALIDA = args.salida.resolve()
     docs = {}
-    for nombre, f in (("Manual de usuario", manual_usuario), ("Manual técnico", manual_tecnico),
-                      ("Diccionario de datos", diccionario)):
+    generadores = [(p["nombre"], lambda k=k: manual_usuario(k)) for k, p in MANUALES_USUARIO.items()]
+    for nombre, f in generadores + [("Manual técnico", manual_tecnico), ("Diccionario de datos", diccionario)]:
         print("→", nombre)
         doc = f()
         docs[nombre] = doc

@@ -124,8 +124,9 @@ SECCIONES_INICIO = [
         P(f"La plataforma se aloja en una máquina virtual de Microsoft Azure (suscripción Azure for Students) "
           f"con Ubuntu Server 24.04 LTS (x86_64). Caddy, dentro del mismo docker-compose.yml, publica el frontend "
           f"en {SOPORTE['url_produccion']} y la API en {SOPORTE['url_api_produccion']} con certificados de "
-          f"Let's Encrypt. El procedimiento completo está en el numeral 6.8 y en el Plan de implantación "
-          f"(docs/plan-implantacion.md, sección 5.2)."),
+          f"Let's Encrypt. El procedimiento completo está en el numeral 6.8 y en el documento «Plan de "
+          f"Implantación» (docs/PLAN DE IMPLANTACIÓN.docx y .pdf), que registra la implantación "
+          f"real del 27/11/2026, el plan de marcha atrás y los criterios de aceptación."),
         SUB("Qué NO cubre este documento"),
         UL("El uso funcional de la aplicación por perfil: se describe en el Manual de usuario.",
            "El detalle de cada tabla de la base de datos: se describe en el documento «Diccionario de datos».",
@@ -135,7 +136,8 @@ SECCIONES_INICIO = [
            "La configuración de proveedores externos de correo (Google Workspace, Brevo u otros) más allá de las "
            "variables SMTP de RehniMarket.",
            "El detalle de las pruebas y su informe de resultados, que se documentan en docs/pruebas/.",
-           "El plan de implantación (capacitación, cronograma y migración), que se documenta en "
+           "El plan de implantación (secuencia de despliegue, marcha atrás y criterios de aceptación), que se "
+           "documenta en el «Plan de Implantación» (docs/PLAN DE IMPLANTACIÓN.docx), en "
            "docs/plan-implantacion.md y en docs/implantacion/ (un entregable por semana)."),
     ]),
     (1, "2", "Descripción de procesos", [
@@ -162,7 +164,7 @@ SECCIONES_INICIO = [
     ]),
     (2, "2.1", "Requisitos funcionales", [
         P("Los requisitos funcionales se obtuvieron del código del backend (routers, servicios y permisos de "
-          "RehniMarket-backend/app/middleware/RolePermissions.py) y de las pantallas del frontend. Se "
+          "RehniMarket-backend/app/core/AuthDependencies.py) y de las pantallas del frontend. Se "
           f"identificaron {len(REQUISITOS)} requisitos, que se relacionan en la tabla siguiente."),
         TABLA(["ID", "Nombre", "Descripción", "Rol"], [list(r) for r in REQUISITOS], [1.4, 2.6, 5.8, 2.0]),
     ]),
@@ -233,12 +235,12 @@ SECCIONES_INICIO = [
         TABLA(["Rol", "Permisos"], [
             ["user", "Carrito, checkout, pedidos, favoritos, direcciones, billetera, reseñas y reportes."],
             ["company", "Panel de empresa, solo con el certificado aprobado."],
-            ["admin", "Panel administrativo (FULL_ACCESS_ROLES en el middleware), salvo liquidaciones."],
+            ["admin", "Panel administrativo, salvo liquidaciones; no usa las rutas de comprador ni de empresa."],
             ["owner", "Subperfil del administrador: lo mismo que admin, más liquidaciones y gestión de "
              "cuentas owner."],
         ], [2.2, 9.6]),
-        P("Las reglas están en RehniMarket-backend/app/middleware/RolePermissions.py y "
-          "RehniMarket-backend/app/middleware/AuthMiddleware.py; el rol se lee de la base de datos en cada "
+        P("Cada endpoint protegido declara sus roles con Depends(require_role(...)) "
+          "(RehniMarket-backend/app/core/AuthDependencies.py); el rol se lee de la base de datos en cada "
           "petición, no del token. La autenticación usa JWT HS256 con access token y refresh token, y las "
           "contraseñas se cifran con bcrypt. En el frontend, /auth/me es la única fuente del rol y las rutas se "
           "protegen con RequireAuth (RehniMarket-frontend/src/routers/AppRouter.tsx)."),
@@ -293,8 +295,6 @@ VARIABLES = [
      "localhost; vacía en producción (Let's Encrypt)", "local_certs"],
     ["VITE_API_URL", ".env (raíz) y RehniMarket-frontend/.env", "URL de la API; se graba en el build",
      "https://api.localhost"],
-    ["VITE_REHNIMARKET_WHATSAPP", ".env (raíz) y RehniMarket-frontend/.env", "WhatsApp de recargas",
-     "+57…"],
     ["CORS_EXTRA_ORIGINS", ".env (raíz)", "Orígenes del frontend permitidos por CORS, separados por coma",
      "https://localhost (plantilla); https://rehnimarket con los dominios locales"],
     ["DOCS_ENABLED", ".env (raíz)", "Activa Swagger (/docs), ReDoc y /openapi.json", "false"],
@@ -336,8 +336,6 @@ VARIABLES = [
      "Límite de peticiones por IP y ventana en segundos", "false en local, true en producción / 100 / 60"],
     ["USER_NAME_OWNER / OWNER_DEFAULT / OWNER_PASSWORD_DEFAULT", ".env (raíz)",
      "Cuenta propietario que crea el seed", "Propietario / owner@… / ***"],
-    ["USER_NAME_ADMIN / ADMIN_DEFAULT / PASSWORD_DEFAULT", ".env (raíz)",
-     "Se leen, pero el seed no crea la cuenta admin", "vacías"],
     ["RUN_SEED", ".env (raíz)", "Ejecuta el seed al iniciar", "false"],
     ["THREADPOOL_SIZE / DB_POOL_SIZE / DB_MAX_OVERFLOW / DB_POOL_TIMEOUT / DB_POOL_RECYCLE",
      ".env (raíz)", "Concurrencia y pool; el backend no arranca si no cumplen el presupuesto",
@@ -541,7 +539,8 @@ SECCIONES_PLATAFORMA = [
     (2, "6.8", "Despliegue en producción (Azure)", [
         P("La guía operativa completa está en deploy/README.md (producción: https://rehnimarket.duckdns.org y "
           "https://apirehnimarket.duckdns.org), con su lista para marcar en deploy/checklist-azure.md. Este numeral "
-          "resume los pasos del Plan de implantación (docs/plan-implantacion.md, sección 5.2). Producción usa el "
+          "resume los pasos del «Plan de Implantación» (docs/PLAN DE IMPLANTACIÓN.docx, sección 4; "
+          "la marcha atrás está en su sección 5). Producción usa el "
           "mismo docker-compose.yml y caddy/Caddyfile que el desarrollo: solo cambia el .env."),
         PASO(1, "Crear la clave SSH en el equipo del administrador.", ""),
         CODE("ssh-keygen -t ed25519 -C \"rehnimarket-azure\" -f ~/.ssh/rehni_azure\ncat ~/.ssh/rehni_azure.pub"),
@@ -575,10 +574,11 @@ SECCIONES_PLATAFORMA = [
              "sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin\n"
              "sudo usermod -aG docker $USER   # volver a entrar\n"
              "docker run hello-world && docker compose version"),
-        PASO(7, "Clonar en /opt/rehnimarket y verificar requisitos.", ""),
-        CODE("sudo mkdir -p /opt/rehnimarket && sudo chown \"$USER\" /opt/rehnimarket\n"
-             "git clone https://github.com/RehnieyAl/Rehni-Market.git /opt/rehnimarket && cd /opt/rehnimarket\n"
-             "git checkout v1.0.0\n"
+        PASO(7, "Clonar el repositorio y verificar requisitos.", "En el servidor de Azure el proyecto vive en "
+             "/home/rehnimarket/opt/Rehni-Market (cuenta administradora rehnimarket, único .env en esa carpeta); "
+             "Docker Compose se ejecuta siempre desde ahí (guía: docs/instalacion/instalacion-servidor.md)."),
+        CODE("mkdir -p ~/opt && git clone https://github.com/RehnieyAl/Rehni-Market.git ~/opt/Rehni-Market\n"
+             "cd ~/opt/Rehni-Market && git checkout main\n"
              "PORTS=\"80 443\" bash scripts/verificar-requisitos.sh   # todo en CUMPLE, código 0"),
         PASO(8, "Crear la configuración de producción.", "Un solo .env, desde su plantilla de producción "
              "deploy/env.prod.example (las mismas variables que .env.example, que es de desarrollo). Los secretos "
@@ -598,13 +598,16 @@ SECCIONES_PLATAFORMA = [
         CODE("docker compose up -d --build --wait\ndocker compose ps                 # cinco servicios healthy\n"
              "curl -fsS https://api.<dominio>/health/database   # {\"Base de datos\":\"OK\"}\n"
              "curl -I http://<dominio>                          # 308 → https"),
-        PASO(10, "Comprobar los datos base y crear el owner.", "El backend crea en cada arranque, aunque "
-             "RUN_SEED=false, los roles (si faltan), las categorías con sus atributos (solo si no hay ninguna) y las "
-             "transportadoras (solo si no hay ninguna), en app/utils/base_data.py. RUN_SEED solo controla los datos de "
-             "demostración: empresas, productos y la cuenta owner del seed. Luego se crea el único owner directamente en "
-             "PostgreSQL con deploy/sql/crear-owner.sql; el procedimiento completo (convertir una cuenta registrada, "
-             "comprobar, restablecer la clave y transferir) está en deploy/OWNER.md:"),
-        CODE("docker compose exec postgres sh -c 'psql -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -tAc \"SELECT (SELECT count(*) FROM roles), (SELECT count(*) FROM catalog), (SELECT count(*) FROM shipping_carriers);\"'   # 4|120|4\n"
+        PASO(10, "Crear los roles, los datos base y el owner.", "Con RUN_SEED=false (predeterminado) el "
+             "backend no siembra nada. El menú scripts/database/inicializar.sh hace, en este orden: 1) los roles "
+             "(deploy/sql/crear-roles.sql, después de comprobar que la base está en la última migración y que la "
+             "lista coincide con app/utils/seed_roles.py); 2) el único owner (deploy/sql/crear-owner.sql, con la clave "
+             "pedida sin mostrarla y entregada solo por la variable OWNER_CLAVE; un advisory lock y el índice "
+             "uq_users_single_owner impiden un segundo owner); 3) la verificación. bash scripts/datos-base.sh crea "
+             "las transportadoras y, solo si no hay ninguna categoría, el catálogo genérico. Guía: "
+             "docs/base-datos/inicializacion.md; restablecer o transferir el owner: deploy/OWNER.md. Equivalente "
+             "manual:"),
+        CODE("docker compose exec postgres sh -c 'psql -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -tAc \"SELECT (SELECT count(*) FROM roles), (SELECT count(*) FROM catalog), (SELECT count(*) FROM shipping_carriers);\"'   # roles|categorías|transportadoras: 4|N|4\n"
              "read -rsp 'Clave del owner: ' OWNER_CLAVE; echo; export OWNER_CLAVE\n"
              "export OWNER_CORREO='<correo>' OWNER_NOMBRE='<nombre>' OWNER_TELEFONO='<10 dígitos>'\n"
              "docker compose exec -T -e OWNER_CLAVE -e OWNER_CORREO -e OWNER_NOMBRE -e OWNER_TELEFONO postgres \\\n"
@@ -615,7 +618,14 @@ SECCIONES_PLATAFORMA = [
         CODE("read -rs SMOKE_PASSWORD; export SMOKE_PASSWORD\n"
              "SMOKE_EMAIL=<correo-de-prueba> BASE_URL=https://api.<dominio> FRONTEND_URL=https://<dominio> \\\n"
              "  bash scripts/smoke-test.sh      # RESULTADO: 7 pasan, 0 fallan\n"
-             "bash scripts/respaldar.sh         # === FIN backup <TS> — OK ==="),
+             "bash scripts/backup_rehnimarket.sh                  # BACKUP_ID=<AAAAMMDDTHHMMSSZ>_<sha12>\n"
+             "bash scripts/restore_rehnimarket.sh <ID> --dry-run   # integridad, sin restaurar\n"
+             "bash scripts/restore_rehnimarket.sh <ID> --verify-only   # restore en contenedores desechables"),
+        P("Cada respaldo es una carpeta /home/rehnimarket/backups/rehnimarket/<ID>/ (modo 700) con el volcado de "
+          "PostgreSQL, el bucket de MinIO, SHA256SUMS y manifest.json (commit, revisión de Alembic, conteos y "
+          "estado). La ruta, el directorio de la aplicación y los logs (/var/log/rehnimarket) se leen de "
+          "/etc/rehnimarket/ops.env. En producción ya se crearon y verificaron respaldos reales (2026-11-27). "
+          "Procedimiento completo: docs/mantenimiento/backup-restore.md."),
         TABLA(["Si falla…", "Revisar"], [
             ["Caddy no obtiene el certificado", "DNS, reglas del NSG para 80 y 443 y CADDY_LOCAL_CERTS vacía "
              "(docker compose logs frontend)."],
@@ -629,14 +639,17 @@ SECCIONES_PLATAFORMA = [
             ["No llegan los correos", "Numeral 6.5: Azure bloquea el puerto 25 de salida; usar 587, 465 o 2525."],
         ], [4.0, 7.8]),
         SUB("Operación"),
-        UL("Actualizar a una versión nueva: respaldo, `git fetch --tags && git checkout <versión>` y "
-           "`docker compose up -d --build --wait` (Plan de implantación, sección 5.2, «Actualización»).",
+        UL("Actualizar a una versión nueva: scripts/deploy_rehnimarket.sh <sha> <backup_id> exige un respaldo "
+           "verificado de la versión desplegada, cambia de commit, ejecuta `docker compose up -d --build --wait`, "
+           "comprueba la salud y, si falla sin migraciones de por medio, vuelve solo al código anterior. No hay "
+           "despliegue automático desde GitHub Actions: se ejecuta a mano en el servidor.",
            "Rollback: sin alembic downgrade; con una migración no compatible se restaura el respaldo previo "
            "(sección 5.2, «Rollback», y docs/runbooks/restaurar-respaldo.md).",
-           "Base de datos por túnel SSH: `ssh -N -L 5433:127.0.0.1:5433 rehni-azure` y conectar el cliente a "
+           "Base de datos por túnel SSH: `ssh -N -L 5433:127.0.0.1:5433 rehni-prod` y conectar el cliente a "
            "localhost:5433.",
-           "Respaldos diarios con cron: `0 2 * * * cd /opt/rehnimarket && bash scripts/respaldar.sh >> "
-           "backups/cron.log 2>&1`, y copia de backups/ fuera del servidor.",
+           "Respaldo programado: preparado pero sin activar hasta validarlo en Azure "
+           "(`0 8 * * * /usr/local/bin/rehnimarket backup`); la línea antigua del crontab apunta a una ruta que "
+           "ya no existe. Copiar los respaldos fuera del servidor sigue pendiente.",
            "Apagar la VM desde el portal detiene el cobro de cómputo, pero el sitio queda fuera de línea."),
     ]),
     (2, "6.9", "Integración continua (pruebas y SonarCloud)", [
@@ -652,6 +665,17 @@ SECCIONES_PLATAFORMA = [
            "duplicación y security hotspots). sonar-project.properties excluye la cobertura "
            "(`sonar.coverage.exclusions=**`): la cobertura la exige ci.yml, no el quality gate.",
            "Los jobs backend y frontend son los checks que debe exigir la regla de protección de main.",
+           "Estado del 2026-11-27: los dos últimos runs de CI en main están en verde; el Quality Gate de SonarCloud "
+           "está en ERROR solo por la fiabilidad del código nuevo (67 bugs documentados como falsos positivos en "
+           "docs/calidad/sonar-falsos-positivos-pr106.md) y hay 3 vulnerabilidades de configuración de los "
+           "Dockerfile (docs/calidad/sonar-vulnerabilidades-2026-11-27.md).",
+           "Error conocido: el PATCH de variantes ignoraba los valores null, por lo que no se podían borrar el "
+           "tipo ni las fechas de un descuento (una ventana vencida impedía reactivarlo sin fechas). La corrección "
+           "(campos aplicados según model_fields_set, con pruebas de regresión) se integró en main el 27-11-2026 (PR #119 y #120, commit b662e41); "
+           "la última versión verificada en producción es a1dfdc8, sin la corrección. [VERIFICAR: despliegue de "
+           "b662e41 con rehnimarket status].",
+           "Playwright se usó para recorrer la aplicación desplegada en Azure y obtener las capturas reales de los "
+           "manuales (datos personales difuminados); todavía no hay una suite E2E permanente en el CI.",
            "El token de Sonar se guarda en el secreto SONAR_TOKEN del repositorio."),
         CAP("Panel de SonarCloud", "https://sonarcloud.io (proyecto RehniMarket)", "Resumen del último análisis "
             "de develop con el quality gate y las métricas de confiabilidad, seguridad y mantenibilidad",
@@ -669,11 +693,9 @@ ESTRUCTURA = [
     ["RehniMarket-backend/app/repository", "Acceso a datos con SQLAlchemy"],
     ["RehniMarket-backend/app/models", "Modelos SQLAlchemy"],
     ["RehniMarket-backend/app/schemas", "Esquemas Pydantic de entrada y salida, con sus validadores"],
-    ["RehniMarket-backend/app/middleware", "Autenticación, permisos por rol, CORS, límite de peticiones y URL "
-     "pública"],
-    ["RehniMarket-backend/app/core", "Códigos de error, excepciones y constantes de negocio (IVA, billetera, "
-     "liquidaciones)"],
-    ["RehniMarket-backend/app/database", "Conexión, sesiones y pool"],
+    ["RehniMarket-backend/app/middleware", "CORS, límite de peticiones y URL pública"],
+    ["RehniMarket-backend/app/core", "Conexión y sesiones de PostgreSQL, autenticación y roles por endpoint, "
+     "códigos de error, excepciones y constantes de negocio (IVA, billetera, liquidaciones)"],
     ["RehniMarket-backend/app/utils", "Seguridad, respuestas, NIT, seed y verificaciones de salud"],
     ["RehniMarket-backend/alembic", "Migraciones"],
     ["RehniMarket-backend/tests", "Pruebas de pytest"],
@@ -695,24 +717,25 @@ ARCHIVOS_CLAVE = [
     ["docker-compose.yml", "YAML", "Servicios, límites, healthchecks, watch y perfil test"],
     ["caddy/Caddyfile", "Caddyfile", "Sitios del frontend y de la API, HTTPS, encabezados y tope del cuerpo"],
     ["RehniMarket-backend/app/main.py", "Python", "Crea la aplicación FastAPI (versión 2.6.0), registra "
-     "middlewares y routers, y ejecuta el seed si RUN_SEED=true"],
+     "middlewares y routers, y siembra datos base y de demostración solo si RUN_SEED=true"],
     ["RehniMarket-backend/app/Config.py", "Python", "Carga y valida las variables de entorno, el presupuesto de "
      "conexiones y la configuración SMTP"],
-    ["RehniMarket-backend/app/middleware/AuthMiddleware.py", "Python", "Valida el token, lee el rol desde la base "
-     "de datos y aplica el estado de la cuenta y de la empresa"],
-    ["RehniMarket-backend/app/middleware/RolePermissions.py", "Python", "Rutas permitidas por rol"],
-    ["RehniMarket-backend/app/middleware/PublicRoutes.py", "Python", "Rutas públicas sin token"],
+    ["RehniMarket-backend/app/core/AuthDependencies.py", "Python", "get_current_user y require_role: validan el "
+     "token, leen el rol desde la base de datos y aplican el estado de la cuenta y de la empresa"],
     ["RehniMarket-backend/app/middleware/RateLimitMiddleware.py", "Python", "Límite de peticiones por IP"],
     ["RehniMarket-backend/app/middleware/CorsMiddleware.py", "Python", "Orígenes CORS: URL_FRONTEND, "
      "CORS_EXTRA_ORIGINS y localhost:5173"],
-    ["RehniMarket-backend/app/database/Connection.py", "Python", "Motor, pool y sesiones de SQLAlchemy"],
+    ["RehniMarket-backend/app/core/dbconexion.py", "Python", "Motor, pool y sesiones de SQLAlchemy"],
     ["RehniMarket-backend/app/core/ErrorCodes.py", "Python", "Catálogo de códigos de error"],
     ["RehniMarket-backend/app/services/email/EmailService.py", "Python", "Envío SMTP en hilos propios con "
      "SMTP_HOST, SMTP_PORT y SMTP_SECURITY"],
     ["RehniMarket-backend/app/services/pricing.py", "Python", "Precio efectivo, descuentos y precio de tarjeta"],
     ["RehniMarket-backend/app/services/PayoutService.py", "Python", "Liquidaciones y comisión"],
     ["RehniMarket-backend/app/services/NasService.py", "Python", "Cliente de MinIO"],
-    ["RehniMarket-backend/app/utils/seed.py", "Python", "Roles, catálogo, empresas de prueba y cuenta owner"],
+    ["RehniMarket-backend/app/utils/seed.py", "Python", "Ejecución manual de seeds por nombre (python -m app.utils.seed)"],
+    ["RehniMarket-backend/app/utils/seed_*.py", "Python", "Un seed por conjunto de datos: roles, categorías, especificaciones, "
+     "atributos, colores, transportadoras, owner y empresas y productos demo"],
+    ["RehniMarket-backend/app/utils/FileValidator.py", "Python", "Formato, tamaño (5 MB) y contenido de las imágenes y PDF subidos"],
     ["RehniMarket-backend/alembic/env.py", "Python", "Entorno de Alembic con URL_DATABASE"],
     ["RehniMarket-frontend/src/routers/AppRouter.tsx", "TypeScript", "Rutas web y RequireAuth por área"],
     ["RehniMarket-frontend/src/api/Client.ts", "TypeScript", "Instancia de Axios con VITE_API_URL"],
@@ -728,7 +751,7 @@ ARCHIVOS_CLAVE = [
     ["deploy/env.prod.example", "Env", "Plantilla del .env único para producción"],
     ["deploy/OWNER.md", "Markdown", "Creación y administración del único owner desde PostgreSQL"],
     ["deploy/sql/crear-owner.sql", "SQL", "Crea el owner con psql (valida datos y clave de 8 a 72 bytes)"],
-    ["RehniMarket-backend/app/database/single_owner.py", "Python", "Triggers e índice que garantizan un único owner"],
+    ["RehniMarket-backend/app/models/ModelUser.py", "Python", "Triggers e índice que garantizan un único owner"],
 ]
 
 SECCIONES_CODIGO = [
@@ -770,7 +793,10 @@ SECCIONES_CODIGO = [
     (2, "7.6", "Documentación de la API (Swagger)", [
         P("FastAPI publica la documentación interactiva en /docs (Swagger UI), /redoc y /openapi.json cuando "
           "DOCS_ENABLED=true en el .env de la raíz; en local queda en https://api.localhost/docs (o "
-          "https://api.rehnimarket/docs) y en http://localhost:8000/docs. En producción debe quedar en false."),
+          "https://api.rehnimarket/docs) y en http://localhost:8000/docs. En producción está en false: en "
+          "https://apirehnimarket.duckdns.org, /docs, /redoc y /openapi.json responden 404 (comprobado el "
+          "2026-11-27). La especificación completa (OpenAPI 3.1, 153 rutas y 178 operaciones) está exportada en "
+          "docs/api/openapi.json, que también se importa en Postman o Insomnia (docs/api/README.md)."),
         CAP("Documentación de la API", "https://api.rehnimarket/docs", "Swagger UI con DOCS_ENABLED=true y los "
             "grupos de endpoints desplegados", "Título «RehniMarket API 2.6.0» y la lista de grupos"),
     ]),
@@ -813,12 +839,10 @@ LIMITACIONES = [
     "desarrollo; RehniMarket-frontend/src/shared/components/Footer.tsx).",
     "No existe una ruta comodín (*) en RehniMarket-frontend/src/routers/AppRouter.tsx: una dirección inexistente "
     "muestra una página en blanco en lugar de una página 404.",
-    "PUBLIC_ROUTES (RehniMarket-backend/app/middleware/PublicRoutes.py) contiene /auth/login-company y "
-    "/auth/logout, que no tienen endpoint. El cierre de sesión ocurre en el cliente, que borra los tokens.",
+    "No hay endpoint /auth/logout: el cierre de sesión ocurre en el cliente, que borra los tokens.",
     "No existe un endpoint para eliminar usuarios, aunque el enumerado admin_activity_action incluye "
     "user_deleted. El retiro se hace bloqueando la cuenta.",
-    "El seed no crea la cuenta admin: USER_NAME_ADMIN, ADMIN_DEFAULT y PASSWORD_DEFAULT se leen pero no se usan. "
-    "Un administrador se obtiene cambiando el rol desde una cuenta owner.",
+    "El seed no crea una cuenta admin: un administrador se obtiene cambiando el rol desde una cuenta owner.",
     "Los endpoints de colores (/admin/dashboard/create-color y relacionados) no tienen pantalla en el panel "
     "administrativo; los colores se gestionan como atributos de tipo «Color» del catálogo.",
     "RehniMarket-backend/pyproject.toml declara la versión 0.1.0 (proyecto better-backend), mientras la API "
@@ -827,7 +851,7 @@ LIMITACIONES = [
     "El seed no tiene bloqueo entre procesos: con RUN_SEED=true se debe arrancar con un solo worker o "
     "ejecutarlo una sola vez.",
     "La contraseña de las empresas de prueba del seed está en el código (SEED_COMPANY_PASSWORD en "
-    "RehniMarket-backend/app/utils/seed.py). RUN_SEED debe estar en false en producción.",
+    "RehniMarket-backend/app/utils/seed_demo.py). RUN_SEED debe estar en false en producción.",
 ]
 
 GLOSARIO = [

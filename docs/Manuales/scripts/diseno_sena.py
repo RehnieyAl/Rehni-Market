@@ -297,6 +297,19 @@ def tabla_contenido(doc, entradas: list[tuple[int, str, str]] | None = None, est
     salto_pagina(doc)
 
 
+def lista_figuras(doc, entradas: list[tuple[str, str]]):
+    """Lista de figuras tras la tabla de contenido: (texto «Figura N.M Título», página medida en el PDF)."""
+    if not entradas:
+        return
+    doc.add_paragraph("LISTA DE FIGURAS", style=E_TITULO_TDC)
+    for texto_figura, pagina in entradas:
+        par = doc.add_paragraph(style="TOC 2")
+        par.add_run(texto_figura)
+        if pagina:
+            par.add_run("\t" + str(pagina))
+    salto_pagina(doc)
+
+
 def salto_pagina(doc):
     doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
 
@@ -448,6 +461,23 @@ class Detalle:
         texto(self.c.add_paragraph(style=E_PIE), f"Figura {numero} {titulo}")
         self._usado[0] = True
         self.fig.append((numero, titulo, archivo, "captura"))
+
+    def nota_evidencia(self, titulo, motivo):
+        """Evidencia que no se pudo capturar: nota sin número de figura, para no citar figuras inexistentes."""
+        if not self._usado[0]:
+            self._p(E_TEXTO_TABLA)
+        t = self.c.add_table(rows=1, cols=1)
+        t.style = self.doc.styles[T_RECUADRO]
+        par = t.rows[0].cells[0].paragraphs[0]
+        par.style = self.doc.styles[E_RECUADRO]
+        par.add_run(f"Evidencia no incluida: {titulo}. ", style=C_INTERFAZ)
+        texto(par, motivo)
+        _anchos(t, [COLS[2] - 0.6])
+        t.alignment = WD_TABLE_ALIGNMENT.CENTER
+        cs = OxmlElement("w:cantSplit"); cs.set(qn("w:val"), "true")
+        t.rows[0]._tr.get_or_add_trPr().append(cs)
+        self.c.add_paragraph(style=E_TEXTO_TABLA)
+        self._usado[0] = True
 
     def imagen(self, ruta: Path, numero, titulo, ancho=ANCHO_IMAGEN, alto=ALTO_MAX_IMAGEN):
         a = ancho_ajustado(ruta, ancho, alto)

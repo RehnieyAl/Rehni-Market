@@ -48,6 +48,18 @@
    "max_age_days": "Antigüedad máxima en días del producto"
   }
  },
+ "banks": {
+  "descripcion": "Catálogo de bancos administrado por la plataforma",
+  "columnas": {
+   "id": "Identificador único del registro",
+   "name": "Nombre del banco",
+   "normalized_name": "Nombre en minúsculas y sin espacios repetidos (único)",
+   "logo": "Ruta del logo en el almacenamiento de objetos",
+   "is_active": "Indica si el banco está disponible para nuevas cuentas",
+   "created_at": "Fecha y hora de creación",
+   "updated_at": "Fecha y hora de la última actualización"
+  }
+ },
  "cart_items": {
   "descripcion": "Líneas del carrito",
   "columnas": {
@@ -137,7 +149,8 @@
    "company_id": "Referencia a company",
    "account_holder": "Titular de la cuenta",
    "document_number": "Documento del titular",
-   "bank_name": "Banco",
+   "bank_id": "Referencia a banks (vacía en cuentas anteriores al catálogo)",
+   "bank_name": "Nombre del banco al registrar la cuenta",
    "account_type": "Tipo de cuenta",
    "account_number": "Número de cuenta",
    "is_default": "Indica si es el registro predeterminado",
@@ -473,6 +486,15 @@
    "balance": "Saldo disponible en RehniCoin",
    "created_at": "Fecha y hora de creación",
    "updated_at": "Fecha y hora de la última actualización"
+  }
+ },
+ "company_followers": {
+  "descripcion": "Compradores que siguen a una empresa (seguimiento de tiendas)",
+  "columnas": {
+   "id": "Identificador único del registro",
+   "user_id": "Referencia a users (comprador que sigue)",
+   "company_id": "Referencia a company (empresa seguida)",
+   "created_at": "Fecha y hora en que empezó a seguirla"
   }
  }
 }

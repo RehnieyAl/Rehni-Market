@@ -5,8 +5,8 @@ amarillo en el .docx y se listan en docs/Manuales/lista-imagenes.md.
 """
 
 VERSION = "3.0"
-FECHA = "13 de noviembre de 2026"
-FECHA_CORTA = "13/11/2026"
+FECHA = "27 de noviembre de 2026"
+FECHA_CORTA = "27/11/2026"
 
 PORTADA = {
     "centro": "[VERIFICAR: centro de formación]",
