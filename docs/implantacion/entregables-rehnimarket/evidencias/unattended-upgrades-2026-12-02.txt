@@ -1,0 +1,15 @@
+# unattended-upgrades en rehni-prod — consulta de solo lectura por SSH
+Fecha (UTC): 2026-12-02 17:37:45
+
+$ systemctl is-enabled unattended-upgrades; systemctl is-active unattended-upgrades
+enabled
+active
+
+$ cat /etc/apt/apt.conf.d/20auto-upgrades
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+
+$ grep (instalaciones) /var/log/unattended-upgrades/unattended-upgrades.log | tail -4
+2026-12-01 06:59:49,228 INFO No packages found that can be upgraded unattended and no pending auto-removals
+2026-12-02 06:28:45,426 INFO Packages that will be upgraded: ca-certificates libevent-core-2.1-7t64 libexpat1 libicu74 libsasl2-2 libsasl2-modules libsasl2-modules-db libslang2 rsync
+2026-12-02 06:29:10,345 INFO All upgrades installed

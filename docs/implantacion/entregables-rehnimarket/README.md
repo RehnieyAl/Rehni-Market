@@ -20,8 +20,8 @@ el 27/11/2026; en producción, commit `b662e41` de `main`.
 | 5 | Configuración, verificación y migración ejecutada | Sección 6 y §2.8 del plan | [`entregable-s05-configuracion-y-verificacion.md`](semana-05-configuracion-y-pruebas-en-servidor/entregable-s05-configuracion-y-verificacion.md) | 3 |
 | 6 | Seguridad, usuarios y respaldo final | Sección 7 y §3 final del plan | [`entregable-s06-seguridad-y-respaldo.md`](semana-06-seguridad-usuarios-y-permisos/entregable-s06-seguridad-y-respaldo.md) | 18 |
 | 7 | Pipeline de despliegue y monitoreo | Sección 8 del plan | [`entregable-s07-pipeline-y-monitoreo.md`](semana-07-cicd-de-despliegue-y-monitoreo/entregable-s07-pipeline-y-monitoreo.md) | 14 |
-| 8 | Mantenimiento, soporte y capacitación | Sección 9 del plan | [`entregable-s08-mantenimiento-soporte-y-capacitacion.md`](semana-08-mantenimiento-soporte-y-capacitacion/entregable-s08-mantenimiento-soporte-y-capacitacion.md) | 10 |
-| 9 | 1. Consolidar el plan | Plan consolidado y versionado (v1.2), con §10 | [`plan-implantacion.md`](semana-09-aceptacion-y-entrega-formal/plan-implantacion.md) | 23 |
+| 8 | Mantenimiento, soporte y capacitación | Sección 9 del plan | [`entregable-s08-mantenimiento-soporte-y-capacitacion.md`](semana-08-mantenimiento-soporte-y-capacitacion/entregable-s08-mantenimiento-soporte-y-capacitacion.md) | 9 |
+| 9 | 1. Consolidar el plan | Plan consolidado y versionado (v1.2), con §10 | [`plan-implantacion.md`](semana-09-aceptacion-y-entrega-formal/plan-implantacion.md) | 22 |
 | 9 | 2. Pruebas de aceptación | Casos, criterios de salida y decisión | [`pruebas-de-aceptacion.md`](semana-09-aceptacion-y-entrega-formal/pruebas-de-aceptacion.md) | 21 |
 | 9 | 3. Simulacro cruzado (gate) | Paquete para quien instala | [`guion-del-simulacro.md`](semana-09-aceptacion-y-entrega-formal/guion-del-simulacro.md) | 5 |
 | 9 | 3. Simulacro cruzado (gate) | Registro del observador | [`registro-del-simulacro.md`](semana-09-aceptacion-y-entrega-formal/registro-del-simulacro.md) | 12 |
@@ -52,6 +52,8 @@ Los originales quedan sin cambios en su ubicación.
   [`evidencias/verificaciones-externas-2026-12-01.txt`](evidencias/verificaciones-externas-2026-12-01.txt).
 - Escáner de secretos sobre todo el historial (01/12/2026, 0 secretos reales):
   [`evidencias/gitleaks-historial-2026-12-01.md`](evidencias/gitleaks-historial-2026-12-01.md).
+- Parches automáticos del SO activos en la VM (02/12/2026, consulta de solo lectura por SSH):
+  [`evidencias/unattended-upgrades-2026-12-02.txt`](evidencias/unattended-upgrades-2026-12-02.txt).
 - Semanas 1 a 7 (16 a 26/11/2026): [`docs/evidencias/`](../../evidencias/).
 
 ## Lo que sigue pendiente y por qué
@@ -63,7 +65,7 @@ nueva en el servidor.
    aceptación, sesión de capacitación, prueba de los runbooks y de la guía rápida, aceptación del
    RPO/RTO y de la ventana de mantenimiento, firmas del acta y del Plan SENA.
 2. **Cambios en el servidor** que este corte no hace: corregir la ruta del cron de respaldo, cifrado
-   `age` y copias 2 y 3, monitor externo con alerta real, `unattended-upgrades`, UFW como segunda capa.
+   `age` y copias 2 y 3, monitor externo con alerta real, UFW como segunda capa.
 3. **Cambios de código o de repositorio** fuera de esta entrega: rol de BD sin DDL (#44),
    `release.yml` con GHCR, endpoint de versión, etiqueta propia de la versión entregada.
 4. **Datos que solo tiene el responsable**: horas de administración, crecimiento de datos esperado,

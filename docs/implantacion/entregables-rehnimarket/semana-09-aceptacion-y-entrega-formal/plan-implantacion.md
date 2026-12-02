@@ -37,7 +37,7 @@
 
 | Tarea | Tipo | Frecuencia | Automática / manual | Responsable (rol) | ¿Requiere ventana? |
 |---|---|---|---|---|:---:|
-| Parches de seguridad del SO | Preventivo | Diaria | Automática (`unattended-upgrades`) [PENDIENTE: activar en la VM] | Administrador de la VM | No |
+| Parches de seguridad del SO | Preventivo | Diaria | Automática (`unattended-upgrades`), activa en la VM: verificado el 02/12/2026, últimos parches instalados ese día ([evidencia](../evidencias/unattended-upgrades-2026-12-02.txt)) | Administrador de la VM | No |
 | Reinicio por parches del kernel | Preventivo | Mensual | Manual | Administrador de la VM | Sí |
 | Respaldo | Preventivo | Diaria 02:00 UTC | Automática (cron, sección 7) | Administrador de la VM | No |
 | Restauración de prueba (`--verify-only`) | Preventivo | Mensual y tras cada migración | Manual | Responsable técnico | No |
