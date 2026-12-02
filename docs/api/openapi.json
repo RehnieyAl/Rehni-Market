@@ -168,6 +168,7 @@
           "authentication"
         ],
         "summary": "Resend Verification Code",
+        "description": "Reenvía el código de verificación (registro de comprador o de empresa). 429 con Retry-After\ndurante el cooldown de 60 s o al superar los topes de envío.",
         "operationId": "resend_verification_code_auth_resend_verification_code_post",
         "requestBody": {
           "content": {
@@ -246,6 +247,7 @@
           "authentication"
         ],
         "summary": "Forgot Password",
+        "description": "Envía (o reenvía) el código de recuperación. Responde igual exista o no la cuenta; 429 con\nRetry-After durante el cooldown o al superar los topes de envío.",
         "operationId": "forgot_password_auth_forgot_password_user_post",
         "requestBody": {
           "content": {
@@ -2026,6 +2028,7 @@
           "company"
         ],
         "summary": "Get Company Returns",
+        "description": "Reclamaciones de devolución de los pedidos de la empresa (estado y búsqueda opcionales).",
         "operationId": "get_company_returns_company_dashboard_returns_get",
         "security": [
           {
@@ -2119,6 +2122,7 @@
           "company"
         ],
         "summary": "Get Company Return Detail",
+        "description": "Detalle de una reclamación propia con su historial (sin las llamadas internas del administrador).",
         "operationId": "get_company_return_detail_company_dashboard_returns__return_id__get",
         "security": [
           {
@@ -2143,7 +2147,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReturnRequestResponse"
+                  "$ref": "#/components/schemas/ReturnDetailResponse"
                 }
               }
             }
@@ -2165,6 +2169,7 @@
           "company"
         ],
         "summary": "Decide Company Return",
+        "description": "Aprueba (reembolso inmediato en RehniCoin del monto pagado) o rechaza con motivo obligatorio.\nUna decisión simultánea o repetida responde 409; el correo al comprador se registra y se envía\ndespués de confirmar la transacción.",
         "operationId": "decide_company_return_company_dashboard_returns__return_id__patch",
         "security": [
           {
@@ -2199,7 +2204,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReturnRequestResponse"
+                  "$ref": "#/components/schemas/ReturnDetailResponse"
                 }
               }
             }
@@ -5696,6 +5701,7 @@
           "payouts"
         ],
         "summary": "Get Payouts",
+        "description": "Liquidaciones y meses cerrados por generar (isGenerated=false), por urgencia de consignación.",
         "operationId": "get_payouts_admin_payouts_get",
         "security": [
           {
@@ -5749,7 +5755,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CompanyPayoutsPaginatedResponse"
+                  "$ref": "#/components/schemas/AdminPayoutsPaginatedResponse"
                 }
               }
             }
@@ -8177,6 +8183,734 @@
         }
       }
     },
+    "/returns": {
+      "get": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Get My Returns",
+        "description": "Reclamaciones de devolución del comprador autenticado, de la más reciente a la más antigua.",
+        "operationId": "get_my_returns_returns_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnsPaginatedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/returns/{return_id}": {
+      "get": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Get My Return",
+        "description": "Detalle e historial de una reclamación propia (sin las gestiones internas del administrador).",
+        "operationId": "get_my_return_returns__return_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/returns/{return_id}/review": {
+      "post": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Request Return Review",
+        "description": "Pide al equipo de Rehni Market revisar un rechazo de la empresa (una sola vez por reclamación).",
+        "operationId": "request_return_review_returns__return_id__review_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/dashboard/returns": {
+      "get": {
+        "tags": [
+          "admin",
+          "returns"
+        ],
+        "summary": "Get Returns",
+        "description": "Todas las reclamaciones de devolución, filtrables por estado, empresa y búsqueda.",
+        "operationId": "get_returns_admin_dashboard_returns_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Referencia del pedido, empresa o comprador",
+              "title": "Search"
+            },
+            "description": "Referencia del pedido, empresa o comprador"
+          },
+          {
+            "name": "companyId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Companyid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnsPaginatedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/dashboard/returns/{return_id}": {
+      "get": {
+        "tags": [
+          "admin",
+          "returns"
+        ],
+        "summary": "Get Return",
+        "description": "Detalle con contacto de la empresa, historial completo y estado de cada correo.",
+        "operationId": "get_return_admin_dashboard_returns__return_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReturnDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/dashboard/returns/{return_id}/escalate": {
+      "post": {
+        "tags": [
+          "admin",
+          "returns"
+        ],
+        "summary": "Escalate Return",
+        "description": "Toma el caso (pendiente o rechazado por la empresa) indicando la causa de la intervención.",
+        "operationId": "escalate_return_admin_dashboard_returns__return_id__escalate_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminEscalateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReturnDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/dashboard/returns/{return_id}/decision": {
+      "post": {
+        "tags": [
+          "admin",
+          "returns"
+        ],
+        "summary": "Decide Return",
+        "description": "Resuelve un caso en revisión: aprobar reembolsa en RehniCoin el monto pagado (una sola vez);\nla decisión anterior de la empresa se conserva.",
+        "operationId": "decide_return_admin_dashboard_returns__return_id__decision_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReturnDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/dashboard/returns/{return_id}/contact": {
+      "post": {
+        "tags": [
+          "admin",
+          "returns"
+        ],
+        "summary": "Contact Company",
+        "description": "Envía a la empresa un correo redactado por el administrador y lo registra en el historial.",
+        "operationId": "contact_company_admin_dashboard_returns__return_id__contact_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminContactRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReturnDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/dashboard/returns/{return_id}/calls": {
+      "post": {
+        "tags": [
+          "admin",
+          "returns"
+        ],
+        "summary": "Register Call",
+        "description": "Registra una llamada telefónica a la empresa: fecha, resultado y observaciones.",
+        "operationId": "register_call_admin_dashboard_returns__return_id__calls_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCallRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReturnDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/dashboard/returns/{return_id}/notifications/{notification_id}/retry": {
+      "post": {
+        "tags": [
+          "admin",
+          "returns"
+        ],
+        "summary": "Retry Notification",
+        "description": "Vuelve a enviar un correo de la reclamación que falló.",
+        "operationId": "retry_notification_admin_dashboard_returns__return_id__notifications__notification_id__retry_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          },
+          {
+            "name": "notification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Notification Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReturnDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/platform-settings/contact": {
+      "get": {
+        "tags": [
+          "platform-settings"
+        ],
+        "summary": "Get Platform Contact",
+        "description": "Correo y teléfono institucionales con su estado de publicación (solo owner).",
+        "operationId": "get_platform_contact_admin_platform_settings_contact_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformContactResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "platform-settings"
+        ],
+        "summary": "Update Platform Contact",
+        "description": "Guarda el correo y el teléfono institucionales y si cada uno se publica (solo owner).",
+        "operationId": "update_platform_contact_admin_platform_settings_contact_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformContactUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformContactResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/public/platform-contact": {
+      "get": {
+        "tags": [
+          "platform-settings"
+        ],
+        "summary": "Get Public Platform Contact",
+        "description": "Contacto de Rehni Market que el owner decidió publicar; null en lo no publicado.",
+        "operationId": "get_public_platform_contact_public_platform_contact_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPlatformContactResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/company/payouts": {
       "get": {
         "tags": [
@@ -8522,6 +9256,36 @@
         ],
         "title": "AdminBankResponse"
       },
+      "AdminCallRequest": {
+        "properties": {
+          "calledAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Calledat"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "contacted",
+              "no_answer",
+              "wrong_number",
+              "callback_requested"
+            ],
+            "title": "Outcome"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "calledAt",
+          "outcome",
+          "notes"
+        ],
+        "title": "AdminCallRequest"
+      },
       "AdminCompaniesPaginatedResponse": {
         "properties": {
           "items": {
@@ -8554,6 +9318,78 @@
           "has_next"
         ],
         "title": "AdminCompaniesPaginatedResponse"
+      },
+      "AdminCompanyContactResponse": {
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Companyid"
+          },
+          "companyName": {
+            "type": "string",
+            "title": "Companyname"
+          },
+          "nit": {
+            "type": "string",
+            "title": "Nit"
+          },
+          "companyActive": {
+            "type": "boolean",
+            "title": "Companyactive"
+          },
+          "contactEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contactemail"
+          },
+          "contactPhone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contactphone"
+          },
+          "representativeName": {
+            "type": "string",
+            "title": "Representativename"
+          },
+          "representativeEmail": {
+            "type": "string",
+            "title": "Representativeemail"
+          },
+          "representativePhone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representativephone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "companyId",
+          "companyName",
+          "nit",
+          "companyActive",
+          "representativeName",
+          "representativeEmail"
+        ],
+        "title": "AdminCompanyContactResponse"
       },
       "AdminCompanyDetailResponse": {
         "properties": {
@@ -8668,6 +9504,553 @@
           "created_at"
         ],
         "title": "AdminCompanyDetailResponse"
+      },
+      "AdminContactRequest": {
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "company_contact",
+              "representative_account"
+            ],
+            "title": "Channel",
+            "default": "company_contact"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject",
+          "message"
+        ],
+        "title": "AdminContactRequest",
+        "description": "`channel` elige el destinatario; el correo lo resuelve el backend, nunca lo envía la web."
+      },
+      "AdminDecisionRequest": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ],
+            "title": "Action"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "subject",
+          "message"
+        ],
+        "title": "AdminDecisionRequest"
+      },
+      "AdminEscalateRequest": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "AdminEscalateRequest",
+        "description": "El administrador toma una reclamación (empresa sin respuesta, suspendida, etc.)."
+      },
+      "AdminPayoutListItemResponse": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Companyid"
+          },
+          "companyName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Companyname"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "title": "Periodstart"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "title": "Periodend"
+          },
+          "grossSales": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Grosssales"
+          },
+          "refundsAmount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Refundsamount",
+            "default": "0"
+          },
+          "commissionPercentage": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Commissionpercentage"
+          },
+          "commissionAmount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Commissionamount"
+          },
+          "netAmount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Netamount"
+          },
+          "payoutStatus": {
+            "type": "string",
+            "title": "Payoutstatus"
+          },
+          "bankAccount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayoutBankAccountSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rehniCoinMovement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RehniCoinMovementResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "paidAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paidat"
+          },
+          "createdAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Createdat"
+          },
+          "consignmentDeadline": {
+            "type": "string",
+            "format": "date",
+            "title": "Consignmentdeadline"
+          },
+          "isOverdue": {
+            "type": "boolean",
+            "title": "Isoverdue",
+            "default": false
+          },
+          "isGenerated": {
+            "type": "boolean",
+            "title": "Isgenerated",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "companyId",
+          "periodStart",
+          "periodEnd",
+          "grossSales",
+          "commissionPercentage",
+          "commissionAmount",
+          "netAmount",
+          "payoutStatus",
+          "consignmentDeadline"
+        ],
+        "title": "AdminPayoutListItemResponse",
+        "description": "Fila del listado del owner. Con isGenerated=false es un mes cerrado con ventas que aún no se\nliquida: sin id ni registro, con importes estimados por el mismo cálculo de la generación y\nbankAccount nulo si la empresa no tiene cuenta predeterminada."
+      },
+      "AdminPayoutsPaginatedResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPayoutListItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "total_pages": {
+            "type": "integer",
+            "title": "Total Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit",
+          "total_pages"
+        ],
+        "title": "AdminPayoutsPaginatedResponse"
+      },
+      "AdminReturnDetailResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Orderid"
+          },
+          "orderReference": {
+            "type": "string",
+            "title": "Orderreference"
+          },
+          "orderItemId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Orderitemid"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Companyid"
+          },
+          "companyName": {
+            "type": "string",
+            "title": "Companyname"
+          },
+          "productName": {
+            "type": "string",
+            "title": "Productname"
+          },
+          "variantName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variantname"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "unitPrice": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Unitprice"
+          },
+          "itemSubtotal": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Itemsubtotal"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "companySubject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Companysubject"
+          },
+          "companyResponse": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Companyresponse"
+          },
+          "reviewReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewreason"
+          },
+          "reviewRequestedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewrequestedat"
+          },
+          "escalatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalatedat"
+          },
+          "adminSubject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adminsubject"
+          },
+          "adminResponse": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adminresponse"
+          },
+          "adminResolvedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adminresolvedat"
+          },
+          "decidedBy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "company",
+                  "admin"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decidedby"
+          },
+          "canRequestReview": {
+            "type": "boolean",
+            "title": "Canrequestreview",
+            "default": false
+          },
+          "refundAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refundamount"
+          },
+          "refundableAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refundableamount"
+          },
+          "buyerName": {
+            "type": "string",
+            "title": "Buyername"
+          },
+          "buyerEmail": {
+            "type": "string",
+            "title": "Buyeremail"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "resolvedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolvedat"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnEventResponse"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "company": {
+            "$ref": "#/components/schemas/AdminCompanyContactResponse"
+          },
+          "notifications": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnNotificationResponse"
+            },
+            "type": "array",
+            "title": "Notifications"
+          },
+          "refundTransactionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refundtransactionid"
+          },
+          "payoutAdjustmentId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payoutadjustmentid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reference",
+          "orderId",
+          "orderReference",
+          "orderItemId",
+          "companyId",
+          "companyName",
+          "productName",
+          "quantity",
+          "unitPrice",
+          "itemSubtotal",
+          "reason",
+          "status",
+          "buyerName",
+          "buyerEmail",
+          "createdAt",
+          "events",
+          "company",
+          "notifications"
+        ],
+        "title": "AdminReturnDetailResponse"
       },
       "AdvertisementResponse": {
         "properties": {
@@ -10498,6 +11881,12 @@
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Grosssales"
           },
+          "refundsAmount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Refundsamount",
+            "default": "0"
+          },
           "commissionPercentage": {
             "type": "string",
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
@@ -10546,6 +11935,16 @@
             "type": "string",
             "format": "date-time",
             "title": "Createdat"
+          },
+          "consignmentDeadline": {
+            "type": "string",
+            "format": "date",
+            "title": "Consignmentdeadline"
+          },
+          "isOverdue": {
+            "type": "boolean",
+            "title": "Isoverdue",
+            "default": false
           }
         },
         "type": "object",
@@ -10560,7 +11959,8 @@
           "netAmount",
           "payoutStatus",
           "bankAccount",
-          "createdAt"
+          "createdAt",
+          "consignmentDeadline"
         ],
         "title": "CompanyPayoutResponse"
       },
@@ -10715,6 +12115,33 @@
               }
             ],
             "title": "Banner"
+          },
+          "contactEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contactemail"
+          },
+          "contactPhone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contactphone"
+          },
+          "contactPublic": {
+            "type": "boolean",
+            "title": "Contactpublic",
+            "default": false
           }
         },
         "type": "object",
@@ -11656,6 +13083,34 @@
             ],
             "title": "Companyresponse"
           },
+          "adminResponse": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adminresponse"
+          },
+          "reviewRequestedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewrequestedat"
+          },
+          "canRequestReview": {
+            "type": "boolean",
+            "title": "Canrequestreview",
+            "default": false
+          },
           "refundAmount": {
             "anyOf": [
               {
@@ -12022,6 +13477,12 @@
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Grosssales"
           },
+          "refundsAmount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Refundsamount",
+            "default": "0"
+          },
           "commissionPercentage": {
             "type": "string",
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
@@ -12055,6 +13516,112 @@
         ],
         "title": "PayoutPreviewResponse",
         "description": "Proyección de lo que generaría POST /admin/payouts/generate, sin persistir nada."
+      },
+      "PlatformContactResponse": {
+        "properties": {
+          "contactEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contactemail"
+          },
+          "contactPhone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contactphone"
+          },
+          "emailPublic": {
+            "type": "boolean",
+            "title": "Emailpublic"
+          },
+          "phonePublic": {
+            "type": "boolean",
+            "title": "Phonepublic"
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat"
+          },
+          "updatedByName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedbyname"
+          }
+        },
+        "type": "object",
+        "required": [
+          "contactEmail",
+          "contactPhone",
+          "emailPublic",
+          "phonePublic",
+          "updatedAt",
+          "updatedByName"
+        ],
+        "title": "PlatformContactResponse"
+      },
+      "PlatformContactUpdate": {
+        "properties": {
+          "contactEmail": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contactemail"
+          },
+          "contactPhone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contactphone"
+          },
+          "emailPublic": {
+            "type": "boolean",
+            "title": "Emailpublic",
+            "default": false
+          },
+          "phonePublic": {
+            "type": "boolean",
+            "title": "Phonepublic",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "PlatformContactUpdate"
       },
       "ProductAttributePairResponse": {
         "properties": {
@@ -12658,6 +14225,28 @@
           "total_products": {
             "type": "integer",
             "title": "Total Products"
+          },
+          "contact_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email"
+          },
+          "contact_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Phone"
           }
         },
         "type": "object",
@@ -12672,6 +14261,39 @@
           "total_products"
         ],
         "title": "PublicCompanyProfileResponse"
+      },
+      "PublicPlatformContactResponse": {
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "phone"
+        ],
+        "title": "PublicPlatformContactResponse",
+        "description": "Solo los datos que el owner decidió publicar; null en lo demás."
       },
       "PublicProductCardResponse": {
         "properties": {
@@ -13742,6 +15364,17 @@
             ],
             "title": "Action"
           },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          },
           "reason": {
             "anyOf": [
               {
@@ -13759,14 +15392,18 @@
           "action"
         ],
         "title": "ReturnDecisionRequest",
-        "description": "La empresa aprueba o rechaza. `reason` es obligatorio solo cuando action='reject'\n(se valida en el servicio para devolver MISSING_REQUIRED_FIELD, no un 422)."
+        "description": "Decisión de la empresa. `reason` es la explicación (opcional al aprobar) o el motivo del\nrechazo (obligatorio: se valida en el servicio para responder MISSING_REQUIRED_FIELD)."
       },
-      "ReturnRequestResponse": {
+      "ReturnDetailResponse": {
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid",
             "title": "Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
           },
           "orderId": {
             "type": "string",
@@ -13781,6 +15418,15 @@
             "type": "string",
             "format": "uuid",
             "title": "Orderitemid"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Companyid"
+          },
+          "companyName": {
+            "type": "string",
+            "title": "Companyname"
           },
           "productName": {
             "type": "string",
@@ -13819,6 +15465,17 @@
             "type": "string",
             "title": "Status"
           },
+          "companySubject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Companysubject"
+          },
           "companyResponse": {
             "anyOf": [
               {
@@ -13829,6 +15486,95 @@
               }
             ],
             "title": "Companyresponse"
+          },
+          "reviewReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewreason"
+          },
+          "reviewRequestedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewrequestedat"
+          },
+          "escalatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalatedat"
+          },
+          "adminSubject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adminsubject"
+          },
+          "adminResponse": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adminresponse"
+          },
+          "adminResolvedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adminresolvedat"
+          },
+          "decidedBy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "company",
+                  "admin"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decidedby"
+          },
+          "canRequestReview": {
+            "type": "boolean",
+            "title": "Canrequestreview",
+            "default": false
           },
           "refundAmount": {
             "anyOf": [
@@ -13841,6 +15587,461 @@
               }
             ],
             "title": "Refundamount"
+          },
+          "refundableAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refundableamount"
+          },
+          "buyerName": {
+            "type": "string",
+            "title": "Buyername"
+          },
+          "buyerEmail": {
+            "type": "string",
+            "title": "Buyeremail"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "resolvedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolvedat"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnEventResponse"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reference",
+          "orderId",
+          "orderReference",
+          "orderItemId",
+          "companyId",
+          "companyName",
+          "productName",
+          "quantity",
+          "unitPrice",
+          "itemSubtotal",
+          "reason",
+          "status",
+          "buyerName",
+          "buyerEmail",
+          "createdAt",
+          "events"
+        ],
+        "title": "ReturnDetailResponse"
+      },
+      "ReturnEventResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "actorRole": {
+            "type": "string",
+            "title": "Actorrole"
+          },
+          "actorName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actorname"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "callOutcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calloutcome"
+          },
+          "occurredAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurredat"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "actorRole",
+          "createdAt"
+        ],
+        "title": "ReturnEventResponse"
+      },
+      "ReturnNotificationResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "recipientRole": {
+            "type": "string",
+            "title": "Recipientrole"
+          },
+          "recipientEmail": {
+            "type": "string",
+            "title": "Recipientemail"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "lastError": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lasterror"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "sentAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sentat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "recipientRole",
+          "recipientEmail",
+          "subject",
+          "status",
+          "attempts",
+          "createdAt"
+        ],
+        "title": "ReturnNotificationResponse"
+      },
+      "ReturnRequestResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Orderid"
+          },
+          "orderReference": {
+            "type": "string",
+            "title": "Orderreference"
+          },
+          "orderItemId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Orderitemid"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Companyid"
+          },
+          "companyName": {
+            "type": "string",
+            "title": "Companyname"
+          },
+          "productName": {
+            "type": "string",
+            "title": "Productname"
+          },
+          "variantName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variantname"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "unitPrice": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Unitprice"
+          },
+          "itemSubtotal": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Itemsubtotal"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "companySubject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Companysubject"
+          },
+          "companyResponse": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Companyresponse"
+          },
+          "reviewReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewreason"
+          },
+          "reviewRequestedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewrequestedat"
+          },
+          "escalatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalatedat"
+          },
+          "adminSubject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adminsubject"
+          },
+          "adminResponse": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adminresponse"
+          },
+          "adminResolvedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adminresolvedat"
+          },
+          "decidedBy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "company",
+                  "admin"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decidedby"
+          },
+          "canRequestReview": {
+            "type": "boolean",
+            "title": "Canrequestreview",
+            "default": false
+          },
+          "refundAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refundamount"
+          },
+          "refundableAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refundableamount"
           },
           "buyerName": {
             "type": "string",
@@ -13871,9 +16072,12 @@
         "type": "object",
         "required": [
           "id",
+          "reference",
           "orderId",
           "orderReference",
           "orderItemId",
+          "companyId",
+          "companyName",
           "productName",
           "quantity",
           "unitPrice",
@@ -13953,6 +16157,20 @@
         ],
         "title": "ReviewEligibilityResponse",
         "description": "Dice al frontend si mostrar el formulario de reseña, sin replicar las reglas de negocio."
+      },
+      "ReviewRequest": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "ReviewRequest",
+        "description": "El comprador pide al equipo de Rehni Market revisar un rechazo de la empresa."
       },
       "ReviewResponse": {
         "properties": {
@@ -14758,6 +16976,39 @@
               }
             ],
             "title": "Description"
+          },
+          "contactEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contactemail"
+          },
+          "contactPhone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contactphone"
+          },
+          "contactPublic": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contactpublic"
           }
         },
         "type": "object",
