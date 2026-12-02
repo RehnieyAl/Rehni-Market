@@ -18,13 +18,13 @@
 
 | Semana | Sección del plan | Entregable |
 |---|---|---|
-| 1 | 1. Ficha técnica y requisitos mínimos | [`entregable-s01-ficha-tecnica.md`](implantacion/entregable-s01-ficha-tecnica.md) |
-| 2 | 2. Migración, 3. Respaldo (v0) y 5. Instalación (v0) | [`entregable-s02-planes.md`](implantacion/entregable-s02-planes.md) |
-| 3 | 4. Hosting y dominio | [`entregable-s03-hosting-y-dominio.md`](implantacion/entregable-s03-hosting-y-dominio.md) |
-| 4 | 5. Instalación y despliegue (v1) | [`entregable-s04-procedimiento-despliegue.md`](implantacion/entregable-s04-procedimiento-despliegue.md) |
-| 5 | 6. Configuración y verificación, y 2.8 Migración ejecutada | [`entregable-s05-configuracion-y-verificacion.md`](implantacion/entregable-s05-configuracion-y-verificacion.md) |
-| 6 | 7. Seguridad, usuarios y permisos, y 3. Respaldo (final) | [`entregable-s06-seguridad-y-respaldo.md`](implantacion/entregable-s06-seguridad-y-respaldo.md) |
-| 7 | 8. Pipeline de despliegue y monitoreo | [`entregable-s07-pipeline-y-monitoreo.md`](implantacion/entregable-s07-pipeline-y-monitoreo.md) |
+| 1 | 1. Ficha técnica y requisitos mínimos | [`entregable-s01-ficha-tecnica.md`](implantacion/semana-01-plataforma-tecnologica-y-hardware/entregable-s01-ficha-tecnica.md) |
+| 2 | 2. Migración, 3. Respaldo (v0) y 5. Instalación (v0) | [`entregable-s02-planes.md`](implantacion/semana-02-plan-de-instalacion-migracion-y-respaldo/entregable-s02-planes.md) |
+| 3 | 4. Hosting y dominio | [`entregable-s03-hosting-y-dominio.md`](implantacion/semana-03-hosting-dominio-y-transferencia/entregable-s03-hosting-y-dominio.md) |
+| 4 | 5. Instalación y despliegue (v1) | [`entregable-s04-procedimiento-despliegue.md`](implantacion/semana-04-despliegue-local-y-nube/entregable-s04-procedimiento-despliegue.md) |
+| 5 | 6. Configuración y verificación, y 2.8 Migración ejecutada | [`entregable-s05-configuracion-y-verificacion.md`](implantacion/semana-05-configuracion-y-pruebas-en-servidor/entregable-s05-configuracion-y-verificacion.md) |
+| 6 | 7. Seguridad, usuarios y permisos, y 3. Respaldo (final) | [`entregable-s06-seguridad-y-respaldo.md`](implantacion/semana-06-seguridad-usuarios-y-permisos/entregable-s06-seguridad-y-respaldo.md) |
+| 7 | 8. Pipeline de despliegue y monitoreo | [`entregable-s07-pipeline-y-monitoreo.md`](implantacion/semana-07-cicd-de-despliegue-y-monitoreo/entregable-s07-pipeline-y-monitoreo.md) |
 
 ---
 

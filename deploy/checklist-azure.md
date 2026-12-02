@@ -1,6 +1,6 @@
 # Checklist de despliegue en Azure con DuckDNS — RehniMarket
 
-Resumen operativo de [`docs/implantacion/entregable-s04-procedimiento-despliegue.md`](../docs/implantacion/entregable-s04-procedimiento-despliegue.md) §5.2 («Instalación inicial») y del manual técnico
+Resumen operativo de [`docs/implantacion/semana-04-despliegue-local-y-nube/entregable-s04-procedimiento-despliegue.md`](../docs/implantacion/semana-04-despliegue-local-y-nube/entregable-s04-procedimiento-despliegue.md) §5.2 («Instalación inicial») y del manual técnico
 §6.8, con DuckDNS como DNS. Producción **sin datos de demo** (`RUN_SEED=false`): el backend no siembra nada al arrancar; los datos base y el
 owner se crean a mano con el menú `scripts/database/inicializar.sh`
 ([`docs/base-datos/inicializacion.md`](../docs/base-datos/inicializacion.md)).
