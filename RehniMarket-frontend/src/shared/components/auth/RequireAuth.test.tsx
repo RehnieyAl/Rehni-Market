@@ -1,10 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { StrictMode } from "react";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import RequireAuth from "./RequireAuth";
 import { AuthContext } from "@/features/public/auth/context/AuthContext";
 import type { AuthContextType } from "@/features/public/auth/types/auth";
+import { AlertContext } from "@/shared/components/alert/AlertContext";
+import AlertProvider from "@/shared/components/alert/AlertProvider";
+
+const ACCESS_DENIED = "Acceso denegado: tu cuenta no tiene permiso para entrar a esa sección.";
 
 const baseValue: AuthContextType = {
   status: "unauthenticated",
@@ -18,8 +23,8 @@ const baseValue: AuthContextType = {
   signedOutByUser: false,
 };
 
-function renderAt(path: string, value: Partial<AuthContextType>) {
-  return render(
+function routes(path: string, value: Partial<AuthContextType>) {
+  return (
     <AuthContext.Provider value={{ ...baseValue, ...value }}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
@@ -43,8 +48,24 @@ function renderAt(path: string, value: Partial<AuthContextType>) {
           />
         </Routes>
       </MemoryRouter>
-    </AuthContext.Provider>,
+    </AuthContext.Provider>
   );
+}
+
+function renderAt(path: string, value: Partial<AuthContextType>) {
+  return render(routes(path, value));
+}
+
+function renderWithAlertSpy(path: string, value: Partial<AuthContextType>) {
+  const showAlert = vi.fn();
+  render(
+    <StrictMode>
+      <AlertContext.Provider value={{ showAlert, closeAlert: vi.fn() }}>
+        {routes(path, value)}
+      </AlertContext.Provider>
+    </StrictMode>,
+  );
+  return showAlert;
 }
 
 describe("RequireAuth", () => {
@@ -100,5 +121,49 @@ describe("RequireAuth", () => {
     });
 
     expect(screen.getByText("STORE HOME")).toBeDefined();
+  });
+
+  describe("acceso denegado (RF-06, escenario 6)", () => {
+    it("muestra el aviso en pantalla y redirige al inicio del rol", () => {
+      render(
+        <AlertProvider>
+          {routes("/admin/dashboard", { status: "authenticated", role: "company", accessToken: "t" })}
+        </AlertProvider>,
+      );
+
+      expect(screen.getByRole("alert").textContent).toContain(ACCESS_DENIED);
+      expect(screen.getByText("COMPANY AREA")).toBeDefined();
+      expect(screen.queryByText("ADMIN AREA")).toBeNull();
+    });
+
+    it("avisa una sola vez por intento, también con StrictMode", () => {
+      const showAlert = renderWithAlertSpy("/admin/dashboard", {
+        status: "authenticated",
+        role: "user",
+        accessToken: "t",
+      });
+
+      expect(showAlert).toHaveBeenCalledTimes(1);
+      expect(showAlert).toHaveBeenCalledWith("error", ACCESS_DENIED);
+      expect(screen.getByText("STORE HOME")).toBeDefined();
+    });
+
+    it("no avisa cuando el rol sí tiene acceso", () => {
+      const showAlert = renderWithAlertSpy("/admin/dashboard", {
+        status: "authenticated",
+        role: "owner",
+        accessToken: "t",
+      });
+
+      expect(showAlert).not.toHaveBeenCalled();
+      expect(screen.getByText("ADMIN AREA")).toBeDefined();
+    });
+
+    it("no avisa de acceso denegado a un visitante sin sesión: lo lleva al login", () => {
+      const showAlert = renderWithAlertSpy("/admin/dashboard", { status: "unauthenticated", role: null });
+
+      expect(showAlert).not.toHaveBeenCalled();
+      expect(screen.getByText("LOGIN PAGE")).toBeDefined();
+    });
   });
 });

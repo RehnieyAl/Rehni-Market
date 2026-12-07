@@ -5,6 +5,7 @@ import uuid
 import pytest
 
 from app.models.ModelAddress import Address
+from app.models.ModelOrder import Order
 from tests.conftest import auth
 from tests.factories import VALID_ADDRESS, make_user, place_order, silence_emails
 
@@ -172,18 +173,28 @@ class TestDelete:
         assert response.status_code == 404
         assert db.get(Address, uuid.UUID(foreign["id"])) is not None
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="H-06 (#35): orders.address_id sin ondelete; borrar una dirección usada en un pedido da 500 (ForeignKeyViolation)",
-    )
     def test_deleting_an_address_used_by_an_order_does_not_fail_with_500(
         self, client, tokens, db, product, address, buyer_wallet
     ):
+        """H-06 (#35): borrar una dirección ya usada en un pedido la quita de la libreta y el
+        pedido conserva su copia de la dirección (delivery_*) en el historial."""
         order = place_order(client, tokens["user"], db, product, address)
+        address_id = address.id
 
-        response = client.delete(f"/addresses/{address.id}", headers=auth(tokens["user"]))
+        response = client.delete(f"/addresses/{address_id}", headers=auth(tokens["user"]))
 
-        # El pedido guarda una copia de la dirección (delivery_*); borrar la
-        # dirección debe responder 200 o un 4xx explícito, nunca un 500.
-        assert response.status_code != 500, response.text
-        assert order["id"]
+        assert response.status_code == 200, response.text
+        assert str(address_id) not in ids(client.get("/addresses", headers=auth(tokens["user"])))
+
+        db.expire_all()
+        assert db.get(Address, address_id) is None
+        stored = db.get(Order, uuid.UUID(order["id"]))
+        assert stored is not None
+        assert stored.address_id is None
+
+        detail = client.get(f"/orders/{order['id']}", headers=auth(tokens["user"]))
+        assert detail.status_code == 200, detail.text
+        delivery = detail.json()["deliveryAddress"]
+        assert delivery is not None
+        assert delivery["address"] == VALID_ADDRESS["address"]
+        assert delivery["city"] == VALID_ADDRESS["city"]

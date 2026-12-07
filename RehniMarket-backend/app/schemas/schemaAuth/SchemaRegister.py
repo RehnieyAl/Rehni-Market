@@ -5,8 +5,14 @@ import re
 from fastapi import Form
 from pydantic import BaseModel, field_validator, model_validator
 
-from app.utils.NitValidator import validate_nit_dv
+from app.utils.NitValidator import NIT_MAX_DIGITS, validate_nit_dv
 from app.schemas.SchemaEmail import NormalizedEmail
+
+
+def is_ascii_digits(value: str) -> bool:
+    """Solo dígitos 0-9: `str.isdigit()` también acepta dígitos de ancho completo, indo-arábigos o
+    superíndices (H-03)."""
+    return value.isascii() and value.isdigit()
 
 
 def check_password_strength(value: str) -> str:
@@ -70,7 +76,7 @@ class CreateUserRequest(BaseModel):
     @field_validator("tell")
     @classmethod
     def validate_tell(cls, value: str):
-        if not value.isdigit():
+        if not is_ascii_digits(value):
             raise ValueError(
                 "El número de teléfono solo puede contener números."
             )
@@ -132,7 +138,7 @@ class CreateCompanyRequest(BaseModel):
     @field_validator("company_nit")
     @classmethod
     def validate_company_nit(cls, value: str):
-        if not value.isdigit():
+        if not is_ascii_digits(value):
             raise ValueError(
                 "El NIT solo puede contener números."
             )
@@ -142,12 +148,17 @@ class CreateCompanyRequest(BaseModel):
                 "El NIT debe tener al menos 5 caracteres."
             )
 
+        if len(value) > NIT_MAX_DIGITS:
+            raise ValueError(
+                f"El NIT no debe exceder los {NIT_MAX_DIGITS} dígitos."
+            )
+
         return value
 
     @field_validator("company_nit_dv")
     @classmethod
     def validate_company_nit_dv(cls, value: str):
-        if not value.isdigit():
+        if not is_ascii_digits(value):
             raise ValueError(
                 "El dígito de verificación solo puede contener números."
             )

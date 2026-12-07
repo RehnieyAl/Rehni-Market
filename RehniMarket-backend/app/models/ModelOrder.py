@@ -41,8 +41,10 @@ class Order(Base):
         UUID(as_uuid=True), ForeignKey("company.id"), nullable=False, index=True
     )
 
+    # El pedido conserva su copia de la dirección en delivery_*; si el comprador borra la
+    # dirección de su libreta solo se suelta el enlace (SET NULL) y el historial no cambia (H-06).
     address_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("addresses.id"), nullable=True
+        UUID(as_uuid=True), ForeignKey("addresses.id", ondelete="SET NULL"), nullable=True
     )
 
     delivery_label: Mapped[str | None] = mapped_column(String(60), nullable=True)
