@@ -2,8 +2,8 @@
 
 La misma tabla de NIT reales se usa en el frontend
 (src/shared/validation/nit.test.ts) para garantizar la paridad del DV.
-Los xfail citan su hallazgo en docs/pruebas/REGISTRO.md; H-04 y H-05 ya están
-corregidos y sus tests protegen el contrato.
+Los hallazgos están en docs/pruebas/REGISTRO.md; H-02, H-03, H-04 y H-05 ya están
+corregidos y sus tests protegen las reglas y el contrato.
 """
 
 import pytest
@@ -79,32 +79,31 @@ def test_user_fields_are_trimmed():
     assert user.full_name == "Ana Pérez"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="H-02 (#33): NIT de más de 15 dígitos aceptado; el DV solo pondera los 15 primeros",
-)
 def test_nit_longer_than_15_digits_is_rejected():
+    """H-02 (#33): el módulo 11 de la DIAN solo pondera 15 dígitos."""
     nit_15 = "123456789012345"
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="El NIT no debe exceder los 15 dígitos."):
         CreateCompanyRequest(
             **{**VALID_COMPANY, "company_nit": nit_15 + "9", "company_nit_dv": str(calculate_nit_dv(nit_15))}
         )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="H-03 (#34): str.isdigit() acepta dígitos no ASCII (ancho completo) en el teléfono",
-)
+def test_nit_of_exactly_15_digits_is_accepted():
+    nit_15 = "123456789012345"
+    company = CreateCompanyRequest(
+        **{**VALID_COMPANY, "company_nit": nit_15, "company_nit_dv": str(calculate_nit_dv(nit_15))}
+    )
+    assert company.company_nit == nit_15
+
+
 def test_phone_with_non_ascii_digits_is_rejected():
+    """H-03 (#34): solo dígitos ASCII 0-9."""
     with pytest.raises(ValidationError):
         CreateUserRequest(**{**VALID_USER, "tell": "３００１２３４５６７"})
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="H-03 (#34): str.isdigit() acepta dígitos no ASCII (ancho completo) en el NIT",
-)
 def test_nit_with_non_ascii_digits_is_rejected():
+    """H-03 (#34): solo dígitos ASCII 0-9."""
     with pytest.raises(ValidationError):
         CreateCompanyRequest(**{**VALID_COMPANY, "company_nit": "８００１９７２６８"})
 

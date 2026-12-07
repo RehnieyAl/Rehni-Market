@@ -4,6 +4,7 @@ from typing import Optional
 
 from pydantic import BaseModel, field_validator
 from app.schemas.SchemaEmail import NormalizedEmail
+from app.schemas.schemaAuth.SchemaRegister import is_ascii_digits
 
 
 class LoginRequest(BaseModel):
@@ -54,7 +55,7 @@ class UpdateMeRequest(BaseModel):
 
         value = value.strip()
 
-        if not value.isdigit():
+        if not is_ascii_digits(value):
             raise ValueError(
                 "El número de teléfono solo puede contener números."
             )

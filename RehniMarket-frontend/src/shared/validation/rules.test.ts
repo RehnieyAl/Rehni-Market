@@ -160,13 +160,15 @@ describe("companyAddressRule (SchemaRegister.py:121)", () => {
 describe("nitRule (SchemaRegister.py:131)", () => {
   const DIGITS = "El NIT solo puede contener números.";
   const MIN = "El NIT debe tener al menos 5 caracteres.";
+  const MAX = "El NIT no debe exceder los 15 dígitos.";
 
-  it.each(["12345", "800197268", "1020304050"])("acepta %j", (v) => {
+  it.each(["12345", "800197268", "1020304050", "123456789012345"])("acepta %j", (v) => {
     expect(errorOf(nitRule, v)).toBeUndefined();
   });
 
   it.each([
     ["1234", MIN],
+    ["1234567890123459", MAX],
     ["", DIGITS],
     ["800.197.268", DIGITS],
     ["800197268-4", DIGITS],

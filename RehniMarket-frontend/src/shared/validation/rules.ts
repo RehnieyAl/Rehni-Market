@@ -69,10 +69,13 @@ export const companyAddressRule = field([
   [(v) => charLength(v.trim()) >= 5, "La dirección debe tener al menos 5 caracteres."],
 ]);
 
-// SchemaRegister.py:131 (validate_company_nit). Sin máximo, como el backend (H-02).
+// SchemaRegister.py (validate_company_nit). Máximo de 15 dígitos: el módulo 11 de la DIAN solo
+// pondera 15 (H-02).
+export const NIT_MAX_DIGITS = 15;
 export const nitRule = field([
   [(v) => ASCII_DIGITS.test(v), "El NIT solo puede contener números."],
   [(v) => v.length >= 5, "El NIT debe tener al menos 5 caracteres."],
+  [(v) => v.length <= NIT_MAX_DIGITS, `El NIT no debe exceder los ${NIT_MAX_DIGITS} dígitos.`],
 ]);
 
 // SchemaRegister.py:146 (validate_company_nit_dv)

@@ -2,6 +2,9 @@ import re
 
 _DV_WEIGHTS = [71, 67, 59, 53, 47, 43, 41, 37, 29, 23, 19, 17, 13, 7, 3]
 
+# El módulo 11 de la DIAN pondera como máximo 15 dígitos: un NIT más largo no tiene DV calculable (H-02).
+NIT_MAX_DIGITS = len(_DV_WEIGHTS)
+
 
 def clean_nit(nit: str) -> str:
     return re.sub(r"\D", "", nit or "")
